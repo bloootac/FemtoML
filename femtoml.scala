@@ -45,7 +45,7 @@ object FemtoML {
 			val program = scala.io.StdIn.readLine()
 			
 			// parse, type-check, and interpret input
-			val res = parseTypeInterpret(program, (tc, xs) => printTypeEnv(tc, () => { for (x <- xs) println(x); currentTypeEnv = tc }), env, currentTypeEnv)
+			val res = parseTypeInterpret(program, (tc, xs) => printTypeEnv(tc, currentTypeEnv, () => { for (x <- xs) println(x); println(""); currentTypeEnv = tc }), env, currentTypeEnv)
 				
 			// if an error occured, print it
 			res match

@@ -98,16 +98,16 @@ object FemtoML {
 				case ACCEPTED(value) => 
 				
 					// Uncomment to print AST:
-					//value.prettyPrint()
-					//println("***")
+					value.prettyPrint()
+					println("***")
 					
 					value match
 						case p : Program => 
 							try
 								// run type checker on program
-								runTypeChecker(p, typenv, typenv2 => 
+								runTypeChecker(p, typenv, { case (typenv2, p2) => 
 									// run interpreter if type checking is successful
-									evalProgram(p, env, vs => Left(cont(typenv2, vs))))
+									evalProgram(p2, env, vs => Left(cont(typenv2, vs)))} )
 
 							catch
 								case s => Right(s)

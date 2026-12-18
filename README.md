@@ -5,14 +5,14 @@ FemtoML is intended to be a "minimal" subset of [PicoML](https://github.com/sufr
 FemtoML *expressions* with examples:
 - numbers: `7`
 - characters: `'x'`
-- constructors of the form `<id, [arg1, ..., argN]>`:
-	- `<Nil, []>`
-	- `<Cons, [7, <Nil, []>] >`
+- constructors of the form `id arg1 ... argN`:
+	- `Nil`
+	- `Cons 7 Nil`
 - functions of the form `\x.b`:
 	- `\x.0`
 	- `\x.\y.x`
 - case functions of the form `\(pat1 -> body1 | ... | patN -> bodyN)`:
-	- `\(<Cons, [x, xs]> -> 0 | <Nil, []> -> 1)`
+	- `\(Cons x xs -> 0 | Nil -> 1)`
 - function applications `f x`
 	- `(\x.x) 0`
 
@@ -73,14 +73,14 @@ Nil : [] -> List[a]
 Cons : [a, List[a]] -> List[a]
 List : List[a]
 
-femtoml> map : @x,y. (Num -> y) -> (List x) -> (List y); rec map = \f . \( <Nil, []> -> <Nil, []> | <Cons, [x, xs]> -> <Cons, [(f x), (map f xs)]> );;
+femtoml> map : @x,y. (Num -> y) -> (List x) -> (List y); rec map = \f. \(Nil -> Nil | Cons x xs -> Cons (f x) (map f xs));;
 ERROR: femtoml.TypeInferenceException: Types Num and x do not match.
 
-femtoml> map : @x,y. (x -> y) -> (List x) -> (List y); rec map = \f . \( <Nil, []> -> <Nil, []> | <Cons, [x, xs]> -> <Cons, [(f x), (map f xs)]> );;
+femtoml> map : @x,y. (x -> y) -> (List x) -> (List y); rec map = \f. \(Nil -> Nil | Cons x xs -> Cons (f x) (map f xs));;
 map : @x, y. ((x) -> (y)) -> ((List[x]) -> (List[y]))
-Nil : [] -> List[a]
-Cons : [a, List[a]] -> List[a]
-List : List[a]
+
+femtoml> map (\x.0) Nil;;
+Nil 
 ```
 
 

@@ -30,19 +30,20 @@ expr: Expr = app_expr                                  { $app_expr }
 app_expr: Expr = a:app_expr b:const_expr               { Apply($a, $b) }
                | const_expr                            { $const_expr }
                
-const_expr: Expr = NUM                                       { Num($NUM) }
-                 | CHAR		 		                         { Character($CHAR) }
-                 | ID                                        { Identifier($ID)  }
-                 | `<` ID `,` `[` args: (`,` expr)* `]` `>`  { Constructor($ID, $args) }
-                 | `(` expr `)`                              { $expr }
+const_expr: Expr = NUM                                 { Num($NUM) }
+                 | CHAR		 		                   { Character($CHAR) }
+                 | ID                                  { Identifier($ID)  }
+                 | `(` expr `)`                        { $expr }
 
-patt_expr: Expr  = NUM                                            { Num($NUM) }
-                 | CHAR		 		                              { Character($CHAR) }
-                 | ID                                             { Identifier($ID)  }
-                 | `<` ID `,` `[` args: (`,` patt_expr)* `]` `>`  { Constructor($ID, $args) }
-                 | `(` patt_expr `)`                              { $patt_expr }
+cons_patt_expr: Expr = ID args:(patt_expr)+            { Constructor($ID, $args) }
+                 | patt_expr                           { $patt_expr }
 
-pattern: (Expr, Expr) = a:patt_expr `->` b:expr                  { ($a, $b) }
+patt_expr: Expr  = NUM                                 { Num($NUM) }
+                 | CHAR		 		                   { Character($CHAR) }
+                 | ID                                  { Identifier($ID)  }
+                 | `(` cons_patt_expr `)`              { $cons_patt_expr }
+
+pattern: (Expr, Expr) = a:cons_patt_expr `->` b:expr   { ($a, $b) }
    			
 // =======================================================================
 type_expr: TypeExpr = type_expr_body                   { $type_expr_body }
@@ -53,15 +54,15 @@ type_expr_body: TypeExpr =
            | type_expr_app                             { $type_expr_app }
            
 type_expr_app: TypeExpr = 
-             ID args:(type_expr_atom)+             { ConstructorType($ID, $args) }
-           | type_expr_atom                        { $type_expr_atom             }
+             ID args:(type_expr_atom)+                 { ConstructorType($ID, $args) }
+           | type_expr_atom                            { $type_expr_atom             }
 
 
 type_expr_atom: TypeExpr =
-             `Num`                                              { NumType }
-           | `Char`                                             { CharType }
-           | ID                                                 { VarType($ID) }             
-           | `(` type_expr `)`                                  { $type_expr }
+             `Num`                                     { NumType }
+           | `Char`                                    { CharType }
+           | ID                                        { VarType($ID) }             
+           | `(` type_expr `)`                         { $type_expr }
            			
 // =======================================================================
 decl: Decl =

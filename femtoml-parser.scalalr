@@ -57,6 +57,7 @@ constructor_patt: Expr = ID args:(patt_expr)+            { Constructor($ID, $arg
 patt_expr: Expr  = NUM                                 { Num($NUM) }
                  | CHAR		 		                   { Character($CHAR) }
                  | ID                                  { Identifier($ID)  }
+                 | `[` `]`                             { Constructor("Nil", List.empty) }
                  | `(` cons_patt `)`                   { $cons_patt }
 
 pattern: (Expr, Expr) = a:cons_patt `->` b:expr   { ($a, $b) }

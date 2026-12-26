@@ -67,6 +67,7 @@ T-040: T-041 // constructor_patt = patt_expr
 T-041: T-003 // patt_expr = NUM
 T-041: T-004 // patt_expr = CHAR
 T-041: T-005 // patt_expr = ID
+T-041: T-008 T-009 // patt_expr = `[` `]`
 T-041: T-006 T-039 T-007 // patt_expr = `(` cons_patt `)`
 T-042: T-039 T-030 T-033 // pattern = a: cons_patt `->` b: expr
 T-043: T-044 // type_expr = type_expr_body

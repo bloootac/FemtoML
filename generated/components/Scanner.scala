@@ -34,11 +34,12 @@ case object `Constructor` extends Token { val value = (); val symbol = 25 }
 case object `data` extends Token { val value = (); val symbol = 26 }
 case object `;;` extends Token { val value = (); val symbol = 27 }
 case object `;` extends Token { val value = (); val symbol = 28 }
-case object `->` extends Token { val value = (); val symbol = 29 }
+case object `::` extends Token { val value = (); val symbol = 29 }
+case object `->` extends Token { val value = (); val symbol = 30 }
 // MAP SYMBOL NUMBERS TO NAMES
 val symbolName: collection.immutable.Map[Int, String] = {
      import org.sufrin.utility.ArrayMap
-    val arr = new Array[String](58)
+    val arr = new Array[String](63)
          locally {
           arr(0) = """$end"""
           arr(1) = """error"""
@@ -69,35 +70,40 @@ val symbolName: collection.immutable.Map[Int, String] = {
           arr(26) = """`data`"""
           arr(27) = """`;;`"""
           arr(28) = """`;`"""
-          arr(29) = """`->`"""
-          arr(30) = """$accept"""
-          arr(31) = """program"""
-          arr(32) = """expr"""
-          arr(33) = """app_expr"""
-          arr(34) = """const_expr"""
-          arr(35) = """cons_patt_expr"""
-          arr(36) = """patt_expr"""
-          arr(37) = """pattern"""
-          arr(38) = """type_expr"""
-          arr(39) = """type_expr_body"""
-          arr(40) = """type_expr_app"""
-          arr(41) = """type_expr_atom"""
-          arr(42) = """decl"""
-          arr(43) = """constructor_arg"""
-          arr(44) = """S_1_L"""
-          arr(45) = """S_1"""
-          arr(46) = """S_2_L"""
-          arr(47) = """S_2"""
-          arr(48) = """S_3_L"""
-          arr(49) = """S_3"""
-          arr(50) = """S_4_L"""
-          arr(51) = """S_4"""
-          arr(52) = """S_5_L"""
-          arr(53) = """S_5"""
-          arr(54) = """S_6_L"""
-          arr(55) = """S_6"""
-          arr(56) = """S_7_L"""
-          arr(57) = """S_7"""
+          arr(29) = """`::`"""
+          arr(30) = """`->`"""
+          arr(31) = """$accept"""
+          arr(32) = """program"""
+          arr(33) = """expr"""
+          arr(34) = """cons_expr"""
+          arr(35) = """app_expr"""
+          arr(36) = """const_expr"""
+          arr(37) = """list"""
+          arr(38) = """comma_list"""
+          arr(39) = """cons_patt"""
+          arr(40) = """constructor_patt"""
+          arr(41) = """patt_expr"""
+          arr(42) = """pattern"""
+          arr(43) = """type_expr"""
+          arr(44) = """type_expr_body"""
+          arr(45) = """type_expr_app"""
+          arr(46) = """type_expr_atom"""
+          arr(47) = """decl"""
+          arr(48) = """constructor_arg"""
+          arr(49) = """S_1_L"""
+          arr(50) = """S_1"""
+          arr(51) = """S_2_L"""
+          arr(52) = """S_2"""
+          arr(53) = """S_3_L"""
+          arr(54) = """S_3"""
+          arr(55) = """S_4_L"""
+          arr(56) = """S_4"""
+          arr(57) = """S_5_L"""
+          arr(58) = """S_5"""
+          arr(59) = """S_6_L"""
+          arr(60) = """S_6"""
+          arr(61) = """S_7_L"""
+          arr(62) = """S_7"""
          } // locally
          ArrayMap(arr)
      }
@@ -128,6 +134,7 @@ lazy val symbolToken: collection.immutable.Map[String, Token] =  collection.immu
     """data""" -> `data`,
     """;;""" -> `;;`,
     """;""" -> `;`,
+    """::""" -> `::`,
     """->""" -> `->`,
     ""->ENDSTREAM)
 lazy val TokenMap: collection.immutable.Map[String, Token] = symbolToken

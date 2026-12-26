@@ -1,7 +1,5 @@
 Terminals unused in grammar
 
-    `[`
-    `]`
     `<`
     `>`
     `Constructor`
@@ -15,210 +13,237 @@ Grammar
     2      | expr `;;` program
     3      | decl `;;` program
 
-    4 expr: app_expr
+    4 expr: cons_expr
     5      | `\` ID `.` expr
     6      | `\` `(` S_1 `)`
     7      | `let` decl `in` expr
 
-    8 app_expr: app_expr const_expr
-    9      | const_expr
+    8 cons_expr: app_expr `::` cons_expr
+    9      | app_expr
 
-   10 const_expr: NUM
-   11      | CHAR
-   12      | ID
-   13      | `(` expr `)`
+   10 app_expr: app_expr const_expr
+   11      | const_expr
 
-   14 cons_patt_expr: ID S_2
-   15      | patt_expr
+   12 const_expr: NUM
+   13      | CHAR
+   14      | ID
+   15      | list
+   16      | `(` expr `,` expr `)`
+   17      | `(` expr `)`
 
-   16 patt_expr: NUM
-   17      | CHAR
-   18      | ID
-   19      | `(` cons_patt_expr `)`
+   18 list: `[` `]`
+   19      | `[` comma_list `]`
 
-   20 pattern: cons_patt_expr `->` expr
+   20 comma_list: expr `,` comma_list
+   21      | expr
 
-   21 type_expr: type_expr_body
-   22      | `@` S_3 `.` type_expr
+   22 cons_patt: constructor_patt `::` cons_patt
+   23      | constructor_patt
 
-   23 type_expr_body: type_expr_app `->` type_expr_body
-   24      | type_expr_app
+   24 constructor_patt: ID S_2
+   25      | patt_expr
 
-   25 type_expr_app: ID S_4
-   26      | type_expr_atom
+   26 patt_expr: NUM
+   27      | CHAR
+   28      | ID
+   29      | `(` cons_patt `)`
 
-   27 type_expr_atom: `Num`
-   28      | `Char`
-   29      | ID
-   30      | `(` type_expr `)`
+   30 pattern: cons_patt `->` expr
 
-   31 decl: ID `=` expr
-   32      | decl `and` decl
-   33      | decl `;` decl
-   34      | `rec` ID `=` expr
-   35      | ID `:` type_expr
-   36      | `data` ID S_5 `=` S_6
+   31 type_expr: type_expr_body
+   32      | `@` S_3 `.` type_expr
 
-   37 constructor_arg: ID S_7
+   33 type_expr_body: type_expr_app `->` type_expr_body
+   34      | type_expr_app
 
-   38 S_1_L: pattern
-   39      | S_1_L `|` pattern
+   35 type_expr_app: ID S_4
+   36      | type_expr_atom
 
-   40 S_1: ε
-   41      | S_1_L
+   37 type_expr_atom: `Num`
+   38      | `Char`
+   39      | ID
+   40      | `(` type_expr `)`
 
-   42 S_2_L: patt_expr
-   43      | S_2_L patt_expr
+   41 decl: ID `=` expr
+   42      | decl `and` decl
+   43      | decl `;` decl
+   44      | `rec` ID `=` expr
+   45      | ID `:` type_expr
+   46      | `data` ID S_5 `=` S_6
 
-   44 S_2: S_2_L
+   47 constructor_arg: ID S_7
 
-   45 S_3_L: ID
-   46      | S_3_L `,` ID
+   48 S_1_L: pattern
+   49      | S_1_L `|` pattern
 
-   47 S_3: ε
-   48      | S_3_L
+   50 S_1: ε
+   51      | S_1_L
 
-   49 S_4_L: type_expr_atom
-   50      | S_4_L type_expr_atom
+   52 S_2_L: patt_expr
+   53      | S_2_L patt_expr
 
-   51 S_4: S_4_L
+   54 S_2: S_2_L
 
-   52 S_5_L: ID
-   53      | S_5_L ID
+   55 S_3_L: ID
+   56      | S_3_L `,` ID
 
-   54 S_5: ε
-   55      | S_5_L
+   57 S_3: ε
+   58      | S_3_L
 
-   56 S_6_L: constructor_arg
-   57      | S_6_L `|` constructor_arg
+   59 S_4_L: type_expr_atom
+   60      | S_4_L type_expr_atom
 
-   58 S_6: S_6_L
+   61 S_4: S_4_L
 
-   59 S_7_L: type_expr_atom
-   60      | S_7_L type_expr_atom
+   62 S_5_L: ID
+   63      | S_5_L ID
 
-   61 S_7: ε
-   62      | S_7_L
+   64 S_5: ε
+   65      | S_5_L
+
+   66 S_6_L: constructor_arg
+   67      | S_6_L `|` constructor_arg
+
+   68 S_6: S_6_L
+
+   69 S_7_L: type_expr_atom
+   70      | S_7_L type_expr_atom
+
+   71 S_7: ε
+   72      | S_7_L
 
 
 Terminals, with rules where they appear
 
     $end (0) 0
     error (256)
-    NUM (258) 10 16
-    CHAR (259) 11 17
-    ID (260) 5 12 14 18 25 29 31 34 35 36 37 45 46 52 53
-    `(` (261) 6 13 19 30
-    `)` (262) 6 13 19 30
-    `[` (263)
-    `]` (264)
+    NUM (258) 12 26
+    CHAR (259) 13 27
+    ID (260) 5 14 24 28 35 39 41 44 45 46 47 55 56 62 63
+    `(` (261) 6 16 17 29 40
+    `)` (262) 6 16 17 29 40
+    `[` (263) 18 19
+    `]` (264) 18 19
     `<` (265)
     `>` (266)
     `\` (267) 5 6
-    `.` (268) 5 22
-    `,` (269) 46
-    `|` (270) 39 57
-    `@` (271) 22
-    `=` (272) 31 34 36
-    `:` (273) 35
+    `.` (268) 5 32
+    `,` (269) 16 20 56
+    `|` (270) 49 67
+    `@` (271) 32
+    `=` (272) 41 44 46
+    `:` (273) 45
     `let` (274) 7
     `in` (275) 7
-    `and` (276) 32
-    `rec` (277) 34
-    `Num` (278) 27
-    `Char` (279) 28
+    `and` (276) 42
+    `rec` (277) 44
+    `Num` (278) 37
+    `Char` (279) 38
     `Constructor` (280)
-    `data` (281) 36
+    `data` (281) 46
     `;;` (282) 2 3
-    `;` (283) 33
-    `->` (284) 20 23
+    `;` (283) 43
+    `::` (284) 8 22
+    `->` (285) 30 33
 
 
 Nonterminals, with rules where they appear
 
-    $accept (30)
+    $accept (31)
         on left: 0
-    program (31)
+    program (32)
         on left: 1 2 3
         on right: 0 2 3
-    expr (32)
+    expr (33)
         on left: 4 5 6 7
-        on right: 2 5 7 13 20 31 34
-    app_expr (33)
+        on right: 2 5 7 16 17 20 21 30 41 44
+    cons_expr (34)
         on left: 8 9
         on right: 4 8
-    const_expr (34)
-        on left: 10 11 12 13
-        on right: 8 9
-    cons_patt_expr (35)
-        on left: 14 15
+    app_expr (35)
+        on left: 10 11
+        on right: 8 9 10
+    const_expr (36)
+        on left: 12 13 14 15 16 17
+        on right: 10 11
+    list (37)
+        on left: 18 19
+        on right: 15
+    comma_list (38)
+        on left: 20 21
         on right: 19 20
-    patt_expr (36)
-        on left: 16 17 18 19
-        on right: 15 42 43
-    pattern (37)
-        on left: 20
-        on right: 38 39
-    type_expr (38)
-        on left: 21 22
-        on right: 22 30 35
-    type_expr_body (39)
-        on left: 23 24
-        on right: 21 23
-    type_expr_app (40)
-        on left: 25 26
-        on right: 23 24
-    type_expr_atom (41)
-        on left: 27 28 29 30
-        on right: 26 49 50 59 60
-    decl (42)
-        on left: 31 32 33 34 35 36
-        on right: 3 7 32 33
-    constructor_arg (43)
-        on left: 37
-        on right: 56 57
-    S_1_L (44)
-        on left: 38 39
-        on right: 39 41
-    S_1 (45)
-        on left: 40 41
+    cons_patt (39)
+        on left: 22 23
+        on right: 22 29 30
+    constructor_patt (40)
+        on left: 24 25
+        on right: 22 23
+    patt_expr (41)
+        on left: 26 27 28 29
+        on right: 25 52 53
+    pattern (42)
+        on left: 30
+        on right: 48 49
+    type_expr (43)
+        on left: 31 32
+        on right: 32 40 45
+    type_expr_body (44)
+        on left: 33 34
+        on right: 31 33
+    type_expr_app (45)
+        on left: 35 36
+        on right: 33 34
+    type_expr_atom (46)
+        on left: 37 38 39 40
+        on right: 36 59 60 69 70
+    decl (47)
+        on left: 41 42 43 44 45 46
+        on right: 3 7 42 43
+    constructor_arg (48)
+        on left: 47
+        on right: 66 67
+    S_1_L (49)
+        on left: 48 49
+        on right: 49 51
+    S_1 (50)
+        on left: 50 51
         on right: 6
-    S_2_L (46)
-        on left: 42 43
-        on right: 43 44
-    S_2 (47)
-        on left: 44
-        on right: 14
-    S_3_L (48)
-        on left: 45 46
-        on right: 46 48
-    S_3 (49)
-        on left: 47 48
-        on right: 22
-    S_4_L (50)
-        on left: 49 50
-        on right: 50 51
-    S_4 (51)
-        on left: 51
-        on right: 25
-    S_5_L (52)
+    S_2_L (51)
         on left: 52 53
-        on right: 53 55
-    S_5 (53)
-        on left: 54 55
-        on right: 36
-    S_6_L (54)
-        on left: 56 57
-        on right: 57 58
-    S_6 (55)
-        on left: 58
-        on right: 36
-    S_7_L (56)
+        on right: 53 54
+    S_2 (52)
+        on left: 54
+        on right: 24
+    S_3_L (53)
+        on left: 55 56
+        on right: 56 58
+    S_3 (54)
+        on left: 57 58
+        on right: 32
+    S_4_L (55)
         on left: 59 60
-        on right: 60 62
-    S_7 (57)
-        on left: 61 62
-        on right: 37
+        on right: 60 61
+    S_4 (56)
+        on left: 61
+        on right: 35
+    S_5_L (57)
+        on left: 62 63
+        on right: 63 65
+    S_5 (58)
+        on left: 64 65
+        on right: 46
+    S_6_L (59)
+        on left: 66 67
+        on right: 67 68
+    S_6 (60)
+        on left: 68
+        on right: 46
+    S_7_L (61)
+        on left: 69 70
+        on right: 70 72
+    S_7 (62)
+        on left: 71 72
+        on right: 47
 
 
 State 0
@@ -229,261 +254,338 @@ State 0
     CHAR  shift, and go to state 2
     ID  shift, and go to state 3
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
-    `rec`  shift, and go to state 7
-    `data`  shift, and go to state 8
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
+    `rec`  shift, and go to state 8
+    `data`  shift, and go to state 9
 
     $default  reduce using rule 1 (program)
 
-    program  go to state 9
-    expr  go to state 10
-    app_expr  go to state 11
-    const_expr  go to state 12
-    decl  go to state 13
+    program  go to state 10
+    expr  go to state 11
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
+    decl  go to state 16
 
 
 State 1
 
-   10 const_expr: NUM •
+   12 const_expr: NUM •
 
-    $default  reduce using rule 10 (const_expr)
+    $default  reduce using rule 12 (const_expr)
 
 
 State 2
 
-   11 const_expr: CHAR •
+   13 const_expr: CHAR •
 
-    $default  reduce using rule 11 (const_expr)
+    $default  reduce using rule 13 (const_expr)
 
 
 State 3
 
-   12 const_expr: ID •
-   31 decl: ID • `=` expr
-   35      | ID • `:` type_expr
+   14 const_expr: ID •
+   41 decl: ID • `=` expr
+   45      | ID • `:` type_expr
 
-    `=`  shift, and go to state 14
-    `:`  shift, and go to state 15
+    `=`  shift, and go to state 17
+    `:`  shift, and go to state 18
 
-    $default  reduce using rule 12 (const_expr)
+    $default  reduce using rule 14 (const_expr)
 
 
 State 4
 
-   13 const_expr: `(` • expr `)`
+   16 const_expr: `(` • expr `,` expr `)`
+   17      | `(` • expr `)`
 
     NUM  shift, and go to state 1
     CHAR  shift, and go to state 2
-    ID  shift, and go to state 16
+    ID  shift, and go to state 19
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
 
-    expr  go to state 17
-    app_expr  go to state 11
-    const_expr  go to state 12
+    expr  go to state 20
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
 
 
 State 5
 
-    5 expr: `\` • ID `.` expr
-    6      | `\` • `(` S_1 `)`
+   18 list: `[` • `]`
+   19      | `[` • comma_list `]`
 
-    ID  shift, and go to state 18
-    `(`  shift, and go to state 19
+    NUM  shift, and go to state 1
+    CHAR  shift, and go to state 2
+    ID  shift, and go to state 19
+    `(`  shift, and go to state 4
+    `[`  shift, and go to state 5
+    `]`  shift, and go to state 21
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
+
+    expr  go to state 22
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
+    comma_list  go to state 23
 
 
 State 6
 
-    7 expr: `let` • decl `in` expr
+    5 expr: `\` • ID `.` expr
+    6      | `\` • `(` S_1 `)`
 
-    ID  shift, and go to state 20
-    `rec`  shift, and go to state 7
-    `data`  shift, and go to state 8
-
-    decl  go to state 21
+    ID  shift, and go to state 24
+    `(`  shift, and go to state 25
 
 
 State 7
 
-   34 decl: `rec` • ID `=` expr
+    7 expr: `let` • decl `in` expr
 
-    ID  shift, and go to state 22
+    ID  shift, and go to state 26
+    `rec`  shift, and go to state 8
+    `data`  shift, and go to state 9
+
+    decl  go to state 27
 
 
 State 8
 
-   36 decl: `data` • ID S_5 `=` S_6
+   44 decl: `rec` • ID `=` expr
 
-    ID  shift, and go to state 23
+    ID  shift, and go to state 28
 
 
 State 9
 
-    0 $accept: program • $end
+   46 decl: `data` • ID S_5 `=` S_6
 
-    $end  shift, and go to state 24
+    ID  shift, and go to state 29
 
 
 State 10
 
-    2 program: expr • `;;` program
+    0 $accept: program • $end
 
-    `;;`  shift, and go to state 25
+    $end  shift, and go to state 30
 
 
 State 11
 
-    4 expr: app_expr •
-    8 app_expr: app_expr • const_expr
+    2 program: expr • `;;` program
 
-    NUM  shift, and go to state 1
-    CHAR  shift, and go to state 2
-    ID  shift, and go to state 16
-    `(`  shift, and go to state 4
-
-    $default  reduce using rule 4 (expr)
-
-    const_expr  go to state 26
+    `;;`  shift, and go to state 31
 
 
 State 12
 
-    9 app_expr: const_expr •
+    4 expr: cons_expr •
 
-    $default  reduce using rule 9 (app_expr)
+    $default  reduce using rule 4 (expr)
 
 
 State 13
 
-    3 program: decl • `;;` program
-   32 decl: decl • `and` decl
-   33      | decl • `;` decl
+    8 cons_expr: app_expr • `::` cons_expr
+    9      | app_expr •
+   10 app_expr: app_expr • const_expr
 
-    `and`  shift, and go to state 27
-    `;;`  shift, and go to state 28
-    `;`  shift, and go to state 29
+    NUM  shift, and go to state 1
+    CHAR  shift, and go to state 2
+    ID  shift, and go to state 19
+    `(`  shift, and go to state 4
+    `[`  shift, and go to state 5
+    `::`  shift, and go to state 32
+
+    $default  reduce using rule 9 (cons_expr)
+
+    const_expr  go to state 33
+    list  go to state 15
 
 
 State 14
 
-   31 decl: ID `=` • expr
+   11 app_expr: const_expr •
 
-    NUM  shift, and go to state 1
-    CHAR  shift, and go to state 2
-    ID  shift, and go to state 16
-    `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
-
-    expr  go to state 30
-    app_expr  go to state 11
-    const_expr  go to state 12
+    $default  reduce using rule 11 (app_expr)
 
 
 State 15
 
-   35 decl: ID `:` • type_expr
+   15 const_expr: list •
 
-    ID  shift, and go to state 31
-    `(`  shift, and go to state 32
-    `@`  shift, and go to state 33
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    type_expr  go to state 36
-    type_expr_body  go to state 37
-    type_expr_app  go to state 38
-    type_expr_atom  go to state 39
+    $default  reduce using rule 15 (const_expr)
 
 
 State 16
 
-   12 const_expr: ID •
+    3 program: decl • `;;` program
+   42 decl: decl • `and` decl
+   43      | decl • `;` decl
 
-    $default  reduce using rule 12 (const_expr)
+    `and`  shift, and go to state 34
+    `;;`  shift, and go to state 35
+    `;`  shift, and go to state 36
 
 
 State 17
 
-   13 const_expr: `(` expr • `)`
+   41 decl: ID `=` • expr
 
-    `)`  shift, and go to state 40
+    NUM  shift, and go to state 1
+    CHAR  shift, and go to state 2
+    ID  shift, and go to state 19
+    `(`  shift, and go to state 4
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
+
+    expr  go to state 37
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
 
 
 State 18
 
-    5 expr: `\` ID • `.` expr
+   45 decl: ID `:` • type_expr
 
-    `.`  shift, and go to state 41
+    ID  shift, and go to state 38
+    `(`  shift, and go to state 39
+    `@`  shift, and go to state 40
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
+
+    type_expr  go to state 43
+    type_expr_body  go to state 44
+    type_expr_app  go to state 45
+    type_expr_atom  go to state 46
 
 
 State 19
 
-    6 expr: `\` `(` • S_1 `)`
+   14 const_expr: ID •
 
-    NUM  shift, and go to state 42
-    CHAR  shift, and go to state 43
-    ID  shift, and go to state 44
-    `(`  shift, and go to state 45
-
-    $default  reduce using rule 40 (S_1)
-
-    cons_patt_expr  go to state 46
-    patt_expr  go to state 47
-    pattern  go to state 48
-    S_1_L  go to state 49
-    S_1  go to state 50
+    $default  reduce using rule 14 (const_expr)
 
 
 State 20
 
-   31 decl: ID • `=` expr
-   35      | ID • `:` type_expr
+   16 const_expr: `(` expr • `,` expr `)`
+   17      | `(` expr • `)`
 
-    `=`  shift, and go to state 14
-    `:`  shift, and go to state 15
+    `)`  shift, and go to state 47
+    `,`  shift, and go to state 48
 
 
 State 21
 
-    7 expr: `let` decl • `in` expr
-   32 decl: decl • `and` decl
-   33      | decl • `;` decl
+   18 list: `[` `]` •
 
-    `in`  shift, and go to state 51
-    `and`  shift, and go to state 27
-    `;`  shift, and go to state 29
+    $default  reduce using rule 18 (list)
 
 
 State 22
 
-   34 decl: `rec` ID • `=` expr
+   20 comma_list: expr • `,` comma_list
+   21      | expr •
 
-    `=`  shift, and go to state 52
+    `,`  shift, and go to state 49
+
+    $default  reduce using rule 21 (comma_list)
 
 
 State 23
 
-   36 decl: `data` ID • S_5 `=` S_6
+   19 list: `[` comma_list • `]`
 
-    ID  shift, and go to state 53
-
-    $default  reduce using rule 54 (S_5)
-
-    S_5_L  go to state 54
-    S_5  go to state 55
+    `]`  shift, and go to state 50
 
 
 State 24
+
+    5 expr: `\` ID • `.` expr
+
+    `.`  shift, and go to state 51
+
+
+State 25
+
+    6 expr: `\` `(` • S_1 `)`
+
+    NUM  shift, and go to state 52
+    CHAR  shift, and go to state 53
+    ID  shift, and go to state 54
+    `(`  shift, and go to state 55
+
+    $default  reduce using rule 50 (S_1)
+
+    cons_patt  go to state 56
+    constructor_patt  go to state 57
+    patt_expr  go to state 58
+    pattern  go to state 59
+    S_1_L  go to state 60
+    S_1  go to state 61
+
+
+State 26
+
+   41 decl: ID • `=` expr
+   45      | ID • `:` type_expr
+
+    `=`  shift, and go to state 17
+    `:`  shift, and go to state 18
+
+
+State 27
+
+    7 expr: `let` decl • `in` expr
+   42 decl: decl • `and` decl
+   43      | decl • `;` decl
+
+    `in`  shift, and go to state 62
+    `and`  shift, and go to state 34
+    `;`  shift, and go to state 36
+
+
+State 28
+
+   44 decl: `rec` ID • `=` expr
+
+    `=`  shift, and go to state 63
+
+
+State 29
+
+   46 decl: `data` ID • S_5 `=` S_6
+
+    ID  shift, and go to state 64
+
+    $default  reduce using rule 64 (S_5)
+
+    S_5_L  go to state 65
+    S_5  go to state 66
+
+
+State 30
 
     0 $accept: program $end •
 
     $default  accept
 
 
-State 25
+State 31
 
     2 program: expr `;;` • program
 
@@ -491,39 +593,58 @@ State 25
     CHAR  shift, and go to state 2
     ID  shift, and go to state 3
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
-    `rec`  shift, and go to state 7
-    `data`  shift, and go to state 8
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
+    `rec`  shift, and go to state 8
+    `data`  shift, and go to state 9
 
     $default  reduce using rule 1 (program)
 
-    program  go to state 56
-    expr  go to state 10
-    app_expr  go to state 11
-    const_expr  go to state 12
-    decl  go to state 13
+    program  go to state 67
+    expr  go to state 11
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
+    decl  go to state 16
 
 
-State 26
+State 32
 
-    8 app_expr: app_expr const_expr •
+    8 cons_expr: app_expr `::` • cons_expr
 
-    $default  reduce using rule 8 (app_expr)
+    NUM  shift, and go to state 1
+    CHAR  shift, and go to state 2
+    ID  shift, and go to state 19
+    `(`  shift, and go to state 4
+    `[`  shift, and go to state 5
 
-
-State 27
-
-   32 decl: decl `and` • decl
-
-    ID  shift, and go to state 20
-    `rec`  shift, and go to state 7
-    `data`  shift, and go to state 8
-
-    decl  go to state 57
+    cons_expr  go to state 68
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
 
 
-State 28
+State 33
+
+   10 app_expr: app_expr const_expr •
+
+    $default  reduce using rule 10 (app_expr)
+
+
+State 34
+
+   42 decl: decl `and` • decl
+
+    ID  shift, and go to state 26
+    `rec`  shift, and go to state 8
+    `data`  shift, and go to state 9
+
+    decl  go to state 69
+
+
+State 35
 
     3 program: decl `;;` • program
 
@@ -531,694 +652,816 @@ State 28
     CHAR  shift, and go to state 2
     ID  shift, and go to state 3
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
-    `rec`  shift, and go to state 7
-    `data`  shift, and go to state 8
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
+    `rec`  shift, and go to state 8
+    `data`  shift, and go to state 9
 
     $default  reduce using rule 1 (program)
 
-    program  go to state 58
-    expr  go to state 10
-    app_expr  go to state 11
-    const_expr  go to state 12
-    decl  go to state 13
-
-
-State 29
-
-   33 decl: decl `;` • decl
-
-    ID  shift, and go to state 20
-    `rec`  shift, and go to state 7
-    `data`  shift, and go to state 8
-
-    decl  go to state 59
-
-
-State 30
-
-   31 decl: ID `=` expr •
-
-    $default  reduce using rule 31 (decl)
-
-
-State 31
-
-   25 type_expr_app: ID • S_4
-   29 type_expr_atom: ID •
-
-    ID  shift, and go to state 60
-    `(`  shift, and go to state 32
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    $default  reduce using rule 29 (type_expr_atom)
-
-    type_expr_atom  go to state 61
-    S_4_L  go to state 62
-    S_4  go to state 63
-
-
-State 32
-
-   30 type_expr_atom: `(` • type_expr `)`
-
-    ID  shift, and go to state 31
-    `(`  shift, and go to state 32
-    `@`  shift, and go to state 33
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    type_expr  go to state 64
-    type_expr_body  go to state 37
-    type_expr_app  go to state 38
-    type_expr_atom  go to state 39
-
-
-State 33
-
-   22 type_expr: `@` • S_3 `.` type_expr
-
-    ID  shift, and go to state 65
-
-    $default  reduce using rule 47 (S_3)
-
-    S_3_L  go to state 66
-    S_3  go to state 67
-
-
-State 34
-
-   27 type_expr_atom: `Num` •
-
-    $default  reduce using rule 27 (type_expr_atom)
-
-
-State 35
-
-   28 type_expr_atom: `Char` •
-
-    $default  reduce using rule 28 (type_expr_atom)
+    program  go to state 70
+    expr  go to state 11
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
+    decl  go to state 16
 
 
 State 36
 
-   35 decl: ID `:` type_expr •
+   43 decl: decl `;` • decl
 
-    $default  reduce using rule 35 (decl)
+    ID  shift, and go to state 26
+    `rec`  shift, and go to state 8
+    `data`  shift, and go to state 9
+
+    decl  go to state 71
 
 
 State 37
 
-   21 type_expr: type_expr_body •
+   41 decl: ID `=` expr •
 
-    $default  reduce using rule 21 (type_expr)
+    $default  reduce using rule 41 (decl)
 
 
 State 38
 
-   23 type_expr_body: type_expr_app • `->` type_expr_body
-   24      | type_expr_app •
+   35 type_expr_app: ID • S_4
+   39 type_expr_atom: ID •
 
-    `->`  shift, and go to state 68
+    ID  shift, and go to state 72
+    `(`  shift, and go to state 39
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
 
-    $default  reduce using rule 24 (type_expr_body)
+    $default  reduce using rule 39 (type_expr_atom)
+
+    type_expr_atom  go to state 73
+    S_4_L  go to state 74
+    S_4  go to state 75
 
 
 State 39
 
-   26 type_expr_app: type_expr_atom •
+   40 type_expr_atom: `(` • type_expr `)`
 
-    $default  reduce using rule 26 (type_expr_app)
+    ID  shift, and go to state 38
+    `(`  shift, and go to state 39
+    `@`  shift, and go to state 40
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
+
+    type_expr  go to state 76
+    type_expr_body  go to state 44
+    type_expr_app  go to state 45
+    type_expr_atom  go to state 46
 
 
 State 40
 
-   13 const_expr: `(` expr `)` •
+   32 type_expr: `@` • S_3 `.` type_expr
 
-    $default  reduce using rule 13 (const_expr)
+    ID  shift, and go to state 77
+
+    $default  reduce using rule 57 (S_3)
+
+    S_3_L  go to state 78
+    S_3  go to state 79
 
 
 State 41
+
+   37 type_expr_atom: `Num` •
+
+    $default  reduce using rule 37 (type_expr_atom)
+
+
+State 42
+
+   38 type_expr_atom: `Char` •
+
+    $default  reduce using rule 38 (type_expr_atom)
+
+
+State 43
+
+   45 decl: ID `:` type_expr •
+
+    $default  reduce using rule 45 (decl)
+
+
+State 44
+
+   31 type_expr: type_expr_body •
+
+    $default  reduce using rule 31 (type_expr)
+
+
+State 45
+
+   33 type_expr_body: type_expr_app • `->` type_expr_body
+   34      | type_expr_app •
+
+    `->`  shift, and go to state 80
+
+    $default  reduce using rule 34 (type_expr_body)
+
+
+State 46
+
+   36 type_expr_app: type_expr_atom •
+
+    $default  reduce using rule 36 (type_expr_app)
+
+
+State 47
+
+   17 const_expr: `(` expr `)` •
+
+    $default  reduce using rule 17 (const_expr)
+
+
+State 48
+
+   16 const_expr: `(` expr `,` • expr `)`
+
+    NUM  shift, and go to state 1
+    CHAR  shift, and go to state 2
+    ID  shift, and go to state 19
+    `(`  shift, and go to state 4
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
+
+    expr  go to state 81
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
+
+
+State 49
+
+   20 comma_list: expr `,` • comma_list
+
+    NUM  shift, and go to state 1
+    CHAR  shift, and go to state 2
+    ID  shift, and go to state 19
+    `(`  shift, and go to state 4
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
+
+    expr  go to state 22
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
+    comma_list  go to state 82
+
+
+State 50
+
+   19 list: `[` comma_list `]` •
+
+    $default  reduce using rule 19 (list)
+
+
+State 51
 
     5 expr: `\` ID `.` • expr
 
     NUM  shift, and go to state 1
     CHAR  shift, and go to state 2
-    ID  shift, and go to state 16
+    ID  shift, and go to state 19
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
 
-    expr  go to state 69
-    app_expr  go to state 11
-    const_expr  go to state 12
-
-
-State 42
-
-   16 patt_expr: NUM •
-
-    $default  reduce using rule 16 (patt_expr)
+    expr  go to state 83
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
 
 
-State 43
+State 52
 
-   17 patt_expr: CHAR •
+   26 patt_expr: NUM •
 
-    $default  reduce using rule 17 (patt_expr)
-
-
-State 44
-
-   14 cons_patt_expr: ID • S_2
-   18 patt_expr: ID •
-
-    NUM  shift, and go to state 42
-    CHAR  shift, and go to state 43
-    ID  shift, and go to state 70
-    `(`  shift, and go to state 45
-
-    $default  reduce using rule 18 (patt_expr)
-
-    patt_expr  go to state 71
-    S_2_L  go to state 72
-    S_2  go to state 73
+    $default  reduce using rule 26 (patt_expr)
 
 
-State 45
+State 53
 
-   19 patt_expr: `(` • cons_patt_expr `)`
+   27 patt_expr: CHAR •
 
-    NUM  shift, and go to state 42
-    CHAR  shift, and go to state 43
-    ID  shift, and go to state 44
-    `(`  shift, and go to state 45
-
-    cons_patt_expr  go to state 74
-    patt_expr  go to state 47
+    $default  reduce using rule 27 (patt_expr)
 
 
-State 46
+State 54
 
-   20 pattern: cons_patt_expr • `->` expr
+   24 constructor_patt: ID • S_2
+   28 patt_expr: ID •
 
-    `->`  shift, and go to state 75
+    NUM  shift, and go to state 52
+    CHAR  shift, and go to state 53
+    ID  shift, and go to state 84
+    `(`  shift, and go to state 55
 
+    $default  reduce using rule 28 (patt_expr)
 
-State 47
-
-   15 cons_patt_expr: patt_expr •
-
-    $default  reduce using rule 15 (cons_patt_expr)
-
-
-State 48
-
-   38 S_1_L: pattern •
-
-    $default  reduce using rule 38 (S_1_L)
+    patt_expr  go to state 85
+    S_2_L  go to state 86
+    S_2  go to state 87
 
 
-State 49
+State 55
 
-   39 S_1_L: S_1_L • `|` pattern
-   41 S_1: S_1_L •
+   29 patt_expr: `(` • cons_patt `)`
 
-    `|`  shift, and go to state 76
+    NUM  shift, and go to state 52
+    CHAR  shift, and go to state 53
+    ID  shift, and go to state 54
+    `(`  shift, and go to state 55
 
-    $default  reduce using rule 41 (S_1)
+    cons_patt  go to state 88
+    constructor_patt  go to state 57
+    patt_expr  go to state 58
 
 
-State 50
+State 56
+
+   30 pattern: cons_patt • `->` expr
+
+    `->`  shift, and go to state 89
+
+
+State 57
+
+   22 cons_patt: constructor_patt • `::` cons_patt
+   23      | constructor_patt •
+
+    `::`  shift, and go to state 90
+
+    $default  reduce using rule 23 (cons_patt)
+
+
+State 58
+
+   25 constructor_patt: patt_expr •
+
+    $default  reduce using rule 25 (constructor_patt)
+
+
+State 59
+
+   48 S_1_L: pattern •
+
+    $default  reduce using rule 48 (S_1_L)
+
+
+State 60
+
+   49 S_1_L: S_1_L • `|` pattern
+   51 S_1: S_1_L •
+
+    `|`  shift, and go to state 91
+
+    $default  reduce using rule 51 (S_1)
+
+
+State 61
 
     6 expr: `\` `(` S_1 • `)`
 
-    `)`  shift, and go to state 77
+    `)`  shift, and go to state 92
 
 
-State 51
+State 62
 
     7 expr: `let` decl `in` • expr
 
     NUM  shift, and go to state 1
     CHAR  shift, and go to state 2
-    ID  shift, and go to state 16
+    ID  shift, and go to state 19
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
 
-    expr  go to state 78
-    app_expr  go to state 11
-    const_expr  go to state 12
+    expr  go to state 93
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
 
 
-State 52
+State 63
 
-   34 decl: `rec` ID `=` • expr
+   44 decl: `rec` ID `=` • expr
 
     NUM  shift, and go to state 1
     CHAR  shift, and go to state 2
-    ID  shift, and go to state 16
+    ID  shift, and go to state 19
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
 
-    expr  go to state 79
-    app_expr  go to state 11
-    const_expr  go to state 12
-
-
-State 53
-
-   52 S_5_L: ID •
-
-    $default  reduce using rule 52 (S_5_L)
+    expr  go to state 94
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
 
 
-State 54
+State 64
 
-   53 S_5_L: S_5_L • ID
-   55 S_5: S_5_L •
+   62 S_5_L: ID •
 
-    ID  shift, and go to state 80
-
-    $default  reduce using rule 55 (S_5)
+    $default  reduce using rule 62 (S_5_L)
 
 
-State 55
+State 65
 
-   36 decl: `data` ID S_5 • `=` S_6
+   63 S_5_L: S_5_L • ID
+   65 S_5: S_5_L •
 
-    `=`  shift, and go to state 81
+    ID  shift, and go to state 95
+
+    $default  reduce using rule 65 (S_5)
 
 
-State 56
+State 66
+
+   46 decl: `data` ID S_5 • `=` S_6
+
+    `=`  shift, and go to state 96
+
+
+State 67
 
     2 program: expr `;;` program •
 
     $default  reduce using rule 2 (program)
 
 
-State 57
+State 68
 
-   32 decl: decl • `and` decl
-   32      | decl `and` decl •
-   33      | decl • `;` decl
+    8 cons_expr: app_expr `::` cons_expr •
 
-    $default  reduce using rule 32 (decl)
+    $default  reduce using rule 8 (cons_expr)
 
 
-State 58
+State 69
+
+   42 decl: decl • `and` decl
+   42      | decl `and` decl •
+   43      | decl • `;` decl
+
+    $default  reduce using rule 42 (decl)
+
+
+State 70
 
     3 program: decl `;;` program •
 
     $default  reduce using rule 3 (program)
 
 
-State 59
+State 71
 
-   32 decl: decl • `and` decl
-   33      | decl • `;` decl
-   33      | decl `;` decl •
+   42 decl: decl • `and` decl
+   43      | decl • `;` decl
+   43      | decl `;` decl •
 
-    $default  reduce using rule 33 (decl)
-
-
-State 60
-
-   29 type_expr_atom: ID •
-
-    $default  reduce using rule 29 (type_expr_atom)
+    $default  reduce using rule 43 (decl)
 
 
-State 61
+State 72
 
-   49 S_4_L: type_expr_atom •
+   39 type_expr_atom: ID •
 
-    $default  reduce using rule 49 (S_4_L)
-
-
-State 62
-
-   50 S_4_L: S_4_L • type_expr_atom
-   51 S_4: S_4_L •
-
-    ID  shift, and go to state 60
-    `(`  shift, and go to state 32
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    $default  reduce using rule 51 (S_4)
-
-    type_expr_atom  go to state 82
+    $default  reduce using rule 39 (type_expr_atom)
 
 
-State 63
+State 73
 
-   25 type_expr_app: ID S_4 •
+   59 S_4_L: type_expr_atom •
 
-    $default  reduce using rule 25 (type_expr_app)
-
-
-State 64
-
-   30 type_expr_atom: `(` type_expr • `)`
-
-    `)`  shift, and go to state 83
+    $default  reduce using rule 59 (S_4_L)
 
 
-State 65
+State 74
 
-   45 S_3_L: ID •
+   60 S_4_L: S_4_L • type_expr_atom
+   61 S_4: S_4_L •
 
-    $default  reduce using rule 45 (S_3_L)
+    ID  shift, and go to state 72
+    `(`  shift, and go to state 39
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
 
+    $default  reduce using rule 61 (S_4)
 
-State 66
-
-   46 S_3_L: S_3_L • `,` ID
-   48 S_3: S_3_L •
-
-    `,`  shift, and go to state 84
-
-    $default  reduce using rule 48 (S_3)
+    type_expr_atom  go to state 97
 
 
-State 67
+State 75
 
-   22 type_expr: `@` S_3 • `.` type_expr
+   35 type_expr_app: ID S_4 •
 
-    `.`  shift, and go to state 85
-
-
-State 68
-
-   23 type_expr_body: type_expr_app `->` • type_expr_body
-
-    ID  shift, and go to state 31
-    `(`  shift, and go to state 32
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    type_expr_body  go to state 86
-    type_expr_app  go to state 38
-    type_expr_atom  go to state 39
+    $default  reduce using rule 35 (type_expr_app)
 
 
-State 69
+State 76
+
+   40 type_expr_atom: `(` type_expr • `)`
+
+    `)`  shift, and go to state 98
+
+
+State 77
+
+   55 S_3_L: ID •
+
+    $default  reduce using rule 55 (S_3_L)
+
+
+State 78
+
+   56 S_3_L: S_3_L • `,` ID
+   58 S_3: S_3_L •
+
+    `,`  shift, and go to state 99
+
+    $default  reduce using rule 58 (S_3)
+
+
+State 79
+
+   32 type_expr: `@` S_3 • `.` type_expr
+
+    `.`  shift, and go to state 100
+
+
+State 80
+
+   33 type_expr_body: type_expr_app `->` • type_expr_body
+
+    ID  shift, and go to state 38
+    `(`  shift, and go to state 39
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
+
+    type_expr_body  go to state 101
+    type_expr_app  go to state 45
+    type_expr_atom  go to state 46
+
+
+State 81
+
+   16 const_expr: `(` expr `,` expr • `)`
+
+    `)`  shift, and go to state 102
+
+
+State 82
+
+   20 comma_list: expr `,` comma_list •
+
+    $default  reduce using rule 20 (comma_list)
+
+
+State 83
 
     5 expr: `\` ID `.` expr •
 
     $default  reduce using rule 5 (expr)
 
 
-State 70
+State 84
 
-   18 patt_expr: ID •
+   28 patt_expr: ID •
 
-    $default  reduce using rule 18 (patt_expr)
-
-
-State 71
-
-   42 S_2_L: patt_expr •
-
-    $default  reduce using rule 42 (S_2_L)
+    $default  reduce using rule 28 (patt_expr)
 
 
-State 72
+State 85
 
-   43 S_2_L: S_2_L • patt_expr
-   44 S_2: S_2_L •
+   52 S_2_L: patt_expr •
 
-    NUM  shift, and go to state 42
-    CHAR  shift, and go to state 43
-    ID  shift, and go to state 70
-    `(`  shift, and go to state 45
-
-    $default  reduce using rule 44 (S_2)
-
-    patt_expr  go to state 87
+    $default  reduce using rule 52 (S_2_L)
 
 
-State 73
+State 86
 
-   14 cons_patt_expr: ID S_2 •
+   53 S_2_L: S_2_L • patt_expr
+   54 S_2: S_2_L •
 
-    $default  reduce using rule 14 (cons_patt_expr)
+    NUM  shift, and go to state 52
+    CHAR  shift, and go to state 53
+    ID  shift, and go to state 84
+    `(`  shift, and go to state 55
+
+    $default  reduce using rule 54 (S_2)
+
+    patt_expr  go to state 103
 
 
-State 74
+State 87
 
-   19 patt_expr: `(` cons_patt_expr • `)`
+   24 constructor_patt: ID S_2 •
 
-    `)`  shift, and go to state 88
+    $default  reduce using rule 24 (constructor_patt)
 
 
-State 75
+State 88
 
-   20 pattern: cons_patt_expr `->` • expr
+   29 patt_expr: `(` cons_patt • `)`
+
+    `)`  shift, and go to state 104
+
+
+State 89
+
+   30 pattern: cons_patt `->` • expr
 
     NUM  shift, and go to state 1
     CHAR  shift, and go to state 2
-    ID  shift, and go to state 16
+    ID  shift, and go to state 19
     `(`  shift, and go to state 4
-    `\`  shift, and go to state 5
-    `let`  shift, and go to state 6
+    `[`  shift, and go to state 5
+    `\`  shift, and go to state 6
+    `let`  shift, and go to state 7
 
-    expr  go to state 89
-    app_expr  go to state 11
-    const_expr  go to state 12
-
-
-State 76
-
-   39 S_1_L: S_1_L `|` • pattern
-
-    NUM  shift, and go to state 42
-    CHAR  shift, and go to state 43
-    ID  shift, and go to state 44
-    `(`  shift, and go to state 45
-
-    cons_patt_expr  go to state 46
-    patt_expr  go to state 47
-    pattern  go to state 90
+    expr  go to state 105
+    cons_expr  go to state 12
+    app_expr  go to state 13
+    const_expr  go to state 14
+    list  go to state 15
 
 
-State 77
+State 90
+
+   22 cons_patt: constructor_patt `::` • cons_patt
+
+    NUM  shift, and go to state 52
+    CHAR  shift, and go to state 53
+    ID  shift, and go to state 54
+    `(`  shift, and go to state 55
+
+    cons_patt  go to state 106
+    constructor_patt  go to state 57
+    patt_expr  go to state 58
+
+
+State 91
+
+   49 S_1_L: S_1_L `|` • pattern
+
+    NUM  shift, and go to state 52
+    CHAR  shift, and go to state 53
+    ID  shift, and go to state 54
+    `(`  shift, and go to state 55
+
+    cons_patt  go to state 56
+    constructor_patt  go to state 57
+    patt_expr  go to state 58
+    pattern  go to state 107
+
+
+State 92
 
     6 expr: `\` `(` S_1 `)` •
 
     $default  reduce using rule 6 (expr)
 
 
-State 78
+State 93
 
     7 expr: `let` decl `in` expr •
 
     $default  reduce using rule 7 (expr)
 
 
-State 79
-
-   34 decl: `rec` ID `=` expr •
-
-    $default  reduce using rule 34 (decl)
-
-
-State 80
-
-   53 S_5_L: S_5_L ID •
-
-    $default  reduce using rule 53 (S_5_L)
-
-
-State 81
-
-   36 decl: `data` ID S_5 `=` • S_6
-
-    ID  shift, and go to state 91
-
-    constructor_arg  go to state 92
-    S_6_L  go to state 93
-    S_6  go to state 94
-
-
-State 82
-
-   50 S_4_L: S_4_L type_expr_atom •
-
-    $default  reduce using rule 50 (S_4_L)
-
-
-State 83
-
-   30 type_expr_atom: `(` type_expr `)` •
-
-    $default  reduce using rule 30 (type_expr_atom)
-
-
-State 84
-
-   46 S_3_L: S_3_L `,` • ID
-
-    ID  shift, and go to state 95
-
-
-State 85
-
-   22 type_expr: `@` S_3 `.` • type_expr
-
-    ID  shift, and go to state 31
-    `(`  shift, and go to state 32
-    `@`  shift, and go to state 33
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    type_expr  go to state 96
-    type_expr_body  go to state 37
-    type_expr_app  go to state 38
-    type_expr_atom  go to state 39
-
-
-State 86
-
-   23 type_expr_body: type_expr_app `->` type_expr_body •
-
-    $default  reduce using rule 23 (type_expr_body)
-
-
-State 87
-
-   43 S_2_L: S_2_L patt_expr •
-
-    $default  reduce using rule 43 (S_2_L)
-
-
-State 88
-
-   19 patt_expr: `(` cons_patt_expr `)` •
-
-    $default  reduce using rule 19 (patt_expr)
-
-
-State 89
-
-   20 pattern: cons_patt_expr `->` expr •
-
-    $default  reduce using rule 20 (pattern)
-
-
-State 90
-
-   39 S_1_L: S_1_L `|` pattern •
-
-    $default  reduce using rule 39 (S_1_L)
-
-
-State 91
-
-   37 constructor_arg: ID • S_7
-
-    ID  shift, and go to state 60
-    `(`  shift, and go to state 32
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    $default  reduce using rule 61 (S_7)
-
-    type_expr_atom  go to state 97
-    S_7_L  go to state 98
-    S_7  go to state 99
-
-
-State 92
-
-   56 S_6_L: constructor_arg •
-
-    $default  reduce using rule 56 (S_6_L)
-
-
-State 93
-
-   57 S_6_L: S_6_L • `|` constructor_arg
-   58 S_6: S_6_L •
-
-    `|`  shift, and go to state 100
-
-    $default  reduce using rule 58 (S_6)
-
-
 State 94
 
-   36 decl: `data` ID S_5 `=` S_6 •
+   44 decl: `rec` ID `=` expr •
 
-    $default  reduce using rule 36 (decl)
+    $default  reduce using rule 44 (decl)
 
 
 State 95
 
-   46 S_3_L: S_3_L `,` ID •
+   63 S_5_L: S_5_L ID •
 
-    $default  reduce using rule 46 (S_3_L)
+    $default  reduce using rule 63 (S_5_L)
 
 
 State 96
 
-   22 type_expr: `@` S_3 `.` type_expr •
+   46 decl: `data` ID S_5 `=` • S_6
 
-    $default  reduce using rule 22 (type_expr)
+    ID  shift, and go to state 108
+
+    constructor_arg  go to state 109
+    S_6_L  go to state 110
+    S_6  go to state 111
 
 
 State 97
 
-   59 S_7_L: type_expr_atom •
+   60 S_4_L: S_4_L type_expr_atom •
 
-    $default  reduce using rule 59 (S_7_L)
+    $default  reduce using rule 60 (S_4_L)
 
 
 State 98
 
-   60 S_7_L: S_7_L • type_expr_atom
-   62 S_7: S_7_L •
+   40 type_expr_atom: `(` type_expr `)` •
 
-    ID  shift, and go to state 60
-    `(`  shift, and go to state 32
-    `Num`  shift, and go to state 34
-    `Char`  shift, and go to state 35
-
-    $default  reduce using rule 62 (S_7)
-
-    type_expr_atom  go to state 101
+    $default  reduce using rule 40 (type_expr_atom)
 
 
 State 99
 
-   37 constructor_arg: ID S_7 •
+   56 S_3_L: S_3_L `,` • ID
 
-    $default  reduce using rule 37 (constructor_arg)
+    ID  shift, and go to state 112
 
 
 State 100
 
-   57 S_6_L: S_6_L `|` • constructor_arg
+   32 type_expr: `@` S_3 `.` • type_expr
 
-    ID  shift, and go to state 91
+    ID  shift, and go to state 38
+    `(`  shift, and go to state 39
+    `@`  shift, and go to state 40
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
 
-    constructor_arg  go to state 102
+    type_expr  go to state 113
+    type_expr_body  go to state 44
+    type_expr_app  go to state 45
+    type_expr_atom  go to state 46
 
 
 State 101
 
-   60 S_7_L: S_7_L type_expr_atom •
+   33 type_expr_body: type_expr_app `->` type_expr_body •
 
-    $default  reduce using rule 60 (S_7_L)
+    $default  reduce using rule 33 (type_expr_body)
 
 
 State 102
 
-   57 S_6_L: S_6_L `|` constructor_arg •
+   16 const_expr: `(` expr `,` expr `)` •
 
-    $default  reduce using rule 57 (S_6_L)
+    $default  reduce using rule 16 (const_expr)
+
+
+State 103
+
+   53 S_2_L: S_2_L patt_expr •
+
+    $default  reduce using rule 53 (S_2_L)
+
+
+State 104
+
+   29 patt_expr: `(` cons_patt `)` •
+
+    $default  reduce using rule 29 (patt_expr)
+
+
+State 105
+
+   30 pattern: cons_patt `->` expr •
+
+    $default  reduce using rule 30 (pattern)
+
+
+State 106
+
+   22 cons_patt: constructor_patt `::` cons_patt •
+
+    $default  reduce using rule 22 (cons_patt)
+
+
+State 107
+
+   49 S_1_L: S_1_L `|` pattern •
+
+    $default  reduce using rule 49 (S_1_L)
+
+
+State 108
+
+   47 constructor_arg: ID • S_7
+
+    ID  shift, and go to state 72
+    `(`  shift, and go to state 39
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
+
+    $default  reduce using rule 71 (S_7)
+
+    type_expr_atom  go to state 114
+    S_7_L  go to state 115
+    S_7  go to state 116
+
+
+State 109
+
+   66 S_6_L: constructor_arg •
+
+    $default  reduce using rule 66 (S_6_L)
+
+
+State 110
+
+   67 S_6_L: S_6_L • `|` constructor_arg
+   68 S_6: S_6_L •
+
+    `|`  shift, and go to state 117
+
+    $default  reduce using rule 68 (S_6)
+
+
+State 111
+
+   46 decl: `data` ID S_5 `=` S_6 •
+
+    $default  reduce using rule 46 (decl)
+
+
+State 112
+
+   56 S_3_L: S_3_L `,` ID •
+
+    $default  reduce using rule 56 (S_3_L)
+
+
+State 113
+
+   32 type_expr: `@` S_3 `.` type_expr •
+
+    $default  reduce using rule 32 (type_expr)
+
+
+State 114
+
+   69 S_7_L: type_expr_atom •
+
+    $default  reduce using rule 69 (S_7_L)
+
+
+State 115
+
+   70 S_7_L: S_7_L • type_expr_atom
+   72 S_7: S_7_L •
+
+    ID  shift, and go to state 72
+    `(`  shift, and go to state 39
+    `Num`  shift, and go to state 41
+    `Char`  shift, and go to state 42
+
+    $default  reduce using rule 72 (S_7)
+
+    type_expr_atom  go to state 118
+
+
+State 116
+
+   47 constructor_arg: ID S_7 •
+
+    $default  reduce using rule 47 (constructor_arg)
+
+
+State 117
+
+   67 S_6_L: S_6_L `|` • constructor_arg
+
+    ID  shift, and go to state 108
+
+    constructor_arg  go to state 119
+
+
+State 118
+
+   70 S_7_L: S_7_L type_expr_atom •
+
+    $default  reduce using rule 70 (S_7_L)
+
+
+State 119
+
+   67 S_6_L: S_6_L `|` constructor_arg •
+
+    $default  reduce using rule 67 (S_6_L)

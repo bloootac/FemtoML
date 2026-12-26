@@ -3,11 +3,11 @@
 %tables lalr
 
 %token NUM(Long) CHAR(Char) ID(String)
-%token `(` `)` `[` `]` `<` `>` `\` `.` `,` `|` `@` `=` `:`
+%token `(` `)` `[` `]` `<` `>` `\` `.` `,` `|` `@` `=` `:` 
 %token `let` `in` `and` `rec`
 %token `Num` `Char` `Constructor`
 %token `data`
-%left `;;` `;` `and`
+%left `;;` `;` `and` `::`
 %right `->`
 
 %rules
@@ -22,10 +22,13 @@ program: Program = %empty                              { EmptyStmt }
                  | decl `;;` program                   { SeqStmt($decl, $program) }
 
 // =======================================================================
-expr: Expr = app_expr                                  { $app_expr }
+expr: Expr = cons_expr                                 { $cons_expr }
            | `\` ID `.` expr                           { Fun($ID, $expr) }
            | `\` `(` cases: (`|` pattern)* `)`         { CaseFun($cases) }
            | `let` decl `in` expr                      { Let($decl, $expr) }
+           
+cons_expr : Expr = a: app_expr `::` b:cons_expr        { Constructor("Cons", List($a, $b)) }
+                 | app_expr                            { $app_expr }
            
 app_expr: Expr = a:app_expr b:const_expr               { Apply($a, $b) }
                | const_expr                            { $const_expr }
@@ -33,17 +36,30 @@ app_expr: Expr = a:app_expr b:const_expr               { Apply($a, $b) }
 const_expr: Expr = NUM                                 { Num($NUM) }
                  | CHAR		 		                   { Character($CHAR) }
                  | ID                                  { Identifier($ID)  }
+                 | list                                { $list }
+                 | `(` a:expr `,` b:expr `)`           { Constructor("Pair", List($a, $b)) }        
                  | `(` expr `)`                        { $expr }
+                
+list: Expr = `[` `]`                                     { Constructor("Nil", List.empty) }
+           | `[` comma_list `]`                          { $comma_list }     
+           
+comma_list: Expr = a:expr `,` b:comma_list               { Constructor("Cons", List($a, $b)) }
+                 | expr                                  { Constructor("Cons", List($expr, Constructor("Nil", List.empty))) }
 
-cons_patt_expr: Expr = ID args:(patt_expr)+            { Constructor($ID, $args) }
-                 | patt_expr                           { $patt_expr }
+
+cons_patt: Expr = a:constructor_patt `::` b:cons_patt   { Constructor("Cons", List($a, $b)) }
+                | constructor_patt                      { $constructor_patt }
+
+                 
+constructor_patt: Expr = ID args:(patt_expr)+            { Constructor($ID, $args) }
+                       | patt_expr                       { $patt_expr }
 
 patt_expr: Expr  = NUM                                 { Num($NUM) }
                  | CHAR		 		                   { Character($CHAR) }
                  | ID                                  { Identifier($ID)  }
-                 | `(` cons_patt_expr `)`              { $cons_patt_expr }
+                 | `(` cons_patt `)`                   { $cons_patt }
 
-pattern: (Expr, Expr) = a:cons_patt_expr `->` b:expr   { ($a, $b) }
+pattern: (Expr, Expr) = a:cons_patt `->` b:expr   { ($a, $b) }
    			
 // =======================================================================
 type_expr: TypeExpr = type_expr_body                   { $type_expr_body }

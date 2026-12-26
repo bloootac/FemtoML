@@ -35,14 +35,11 @@ object FemtoML {
 
 	// terminal interface for interpreter
 	def runInTerminal(env: Env = Map.empty, tenv: TypeContext): Unit = {
-		// TODO: allow multi-line statements
-
 		var currentTypeEnv = tenv
 		
 		while (true) 
-			// collect one-line user input
-			print(femtoml_str)
-			val program = scala.io.StdIn.readLine()
+			// collect multi-line user input
+			val program = collectBuffer()
 			
 			// parse, type-check, and interpret input
 			val res = parseTypeInterpret(program, (tc, xs) => printTypeEnv(tc, currentTypeEnv, () => { for (x <- xs) println(x); println(""); currentTypeEnv = tc }), env, currentTypeEnv)
@@ -51,9 +48,22 @@ object FemtoML {
 			res match
 				case Left(_)      => ()
 				case Right(err)   => println(s"$error_str $err")
-				
-
+	}
+	
+	// collect user input until an empty line or a line ending with ";;" is reached
+	def collectBuffer() : String = {
+		val buffer = new StringBuilder
+		print(femtoml_str)
+		
+		var line = scala.io.StdIn.readLine()
+		
+		while (line != null && !line.trim.endsWith(";;"))
+			buffer.append(line).append("\n")
+			print(">>>")
+			line = scala.io.StdIn.readLine()
 			
+		buffer.append(line).toString
+		
 	}
 
 	// run interpreter on multiple files

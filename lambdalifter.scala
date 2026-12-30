@@ -117,6 +117,11 @@ def liftExpr[A](expr: Expr, depth: Int, varLevels: VarLevels, cont: ExprTree => 
 			case Let(decl, expr)     =>
 				/* TODO
 				
+				let ... in ....
+				
+				lift all bodies in decl
+				
+				
 				
 				*/
 				
@@ -124,24 +129,11 @@ def liftExpr[A](expr: Expr, depth: Int, varLevels: VarLevels, cont: ExprTree => 
 			
 }
 
-def liftDecl[A](decl: Decl, varLevels: VarLevels, cont: Unit => A) : A = {
-	//TODO
-	
-	/*
-	base case - lift expr
-	should get smth in form $SC or leaf expr
-	
-	what to do abt recursive definitions?
-	
-	what to do abt datatype declarations?
-	
-	
-	
-	
-	*/
-	
-	
+def liftDecl[A](decl: Decl, varLevels: VarLevels, cont: () => A) : A = {
+
 	decl match
+	
+		// create a zero-argument SC from a declaration
 		ValDec(id, expr)                => 
 			liftExpr(expr, 0, varLevels, et =>
 				treeToExpr(et, e =>
@@ -151,10 +143,50 @@ def liftDecl[A](decl: Decl, varLevels: VarLevels, cont: Unit => A) : A = {
 						combDefs += SuperComb(newId, Nil, e)
 						cont()))
 					
-		AndDec(d1, d2)                  => liftDecl(d1, varLevels, () => liftDecl(d2, varLevels, () => cont))
-		SeqDec(d1, d2)                  => liftDecl(d1, varLevels, () => liftDecl(d2, varLevels, () => cont))
-		RecDec(d1, d2)                  => ???
-		DataDec(id, vars, constructors) => ???
+		
+		AndDec(d1, d2)                  => 
+		
+			// store the current state of varNames before lifting the first declaration
+			val originalNames = varNames.toMap
+			
+			liftDecl(d1, varLevels, () =>
+				
+				// get the new bindings that were introduced by lifting d1
+				val bindings1 = varNames.filter{ case(id, sc) => originalNames.get(id) != Some(sc) }
+				
+				// reset varNames to its original state before lifting d2
+				varNames.clear()
+				varNames ++= originalNames
+				
+				liftDecl(d2, varLevels, () =>
+					// get the new bindings that were introduces by lifting d2
+					val bindings2 = varNames.filter{ case(id, sc) => originalNames.get(id) != Some(sc) }
+					
+					// combine the environments 
+					varNames.clear()
+					varNames++= originalNames
+					varNames++= bindings1
+					varNames++= bindings2 
+					
+					cont()))
+			
+		// lift d1, then lift d2
+		SeqDec(d1, d2)                  => liftDecl(d1, varLevels, () => liftDecl(d2, varLevels, cont))
+		RecDec(ValDec(id, expr))        => 
+		
+			// make a new identifier and add it to varNames, since the expr will reference it 
+			freshName(s"$GLOB_$id", newId => 
+				varNames.update(id, newId)
+				
+				// lift the expr and create a zero-argument SC 
+				liftExpr(expr, 0, varLevels, et =>
+					treeToExpr(et, e =>
+						combDefs += SuperComb(newId, Nil, e)
+						cont())))
+				
+		// ignore data and type declarations
+		DataDec(_, _, _)                => cont()
+		HasType(_, _)                   => cont()
 		
 	
 }

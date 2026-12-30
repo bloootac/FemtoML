@@ -26,10 +26,18 @@ sealed trait ExprTree {
 case class LeafExpr(expr: Expr, level: Int) extends ExprTree
 case class ApplyTree(f: ExprTree, x: ExprTree, level: Int) extends ExprTree
 case class ConstructorTree(id: String, args: List[ExprTree], level: Int) extends ExprTree
+case class LetTree(decl: DeclTree, body: ExprTree, level: Int) extends ExprTree
+
+sealed trait DeclTree
+
+case class ValDecTree(id: String, value: ExprTree) extends DeclTree
+case class AndDecTree(dt1: DeclTree, dt2: DeclTree) extends DeclTree
+case class SeqDecTree(dt1: DeclTree, dt2: DeclTree) extends DeclTree
+case class RecDecTree(dtl: ValDecTree) extends DeclTree
 
 
 case class SuperComb(id: String, args: List[String], body: Expr)
-case class LiftedProgram(combDefs: List[SuperComb], program: ExprTree)
+case class LiftedProgram(combDefs: List[SuperComb], program: List[Expr])
 case class LifterException(message: String) extends Exception(message)
 
 /* ============================================================ */
@@ -52,10 +60,32 @@ val varNames = Map[String, String]()
 val combDefs = scala.collection.mutable.List[SuperComb]()
 /* ============================================================ */
 
-def liftProgram[A](program: Program, cont: LiftedProgram => A) : A = {
-	//TODO
+/* transform a FemtoML AST into a list of supercombinator definitions along with a list of expressions to evaluate
+	this follows the fully-lazy lambda lifting algorithm as described in chapter 15 of "The Implememtation of Functional Programming Languages"
+	
+	pdf to book: https://simon.peytonjones.org/assets/pdfs/slpj-book-1987-searchable.pdf
+*/
+def liftProgram[A](program: Program, varLevels: VarLevels, cont: LiftedProgram => A) : A = {
+
+	val exprList = scala.collection.mutable.List[Expr]()
+
+	program match
+		case EmptyStmt    => cont(LiftedProgram(combDefs, exprList))
+		case SeqStmt(h,t) => {
+			h match
+				// lift expression and add to expr list 
+				case e : Expr => liftExpr(e, 0, varLevels, et => 
+									treeToExpr(et, e => 
+										exprList+=e
+										liftProgram(t)))
+					
+				// lift declaration
+				case d : Decl => liftDecl(d, varLevels, () => liftProgram(t))
+
+		}
 }
 
+// lambda-lift an expression
 def liftExpr[A](expr: Expr, depth: Int, varLevels: VarLevels, cont: ExprTree => A) : A = {
 
 	expr match
@@ -115,20 +145,36 @@ def liftExpr[A](expr: Expr, depth: Int, varLevels: VarLevels, cont: ExprTree => 
 							finishAbstraction(arg, body, mfes, cont))))
 					
 			case Let(decl, expr)     =>
-				/* TODO
+			
+				// let statements at the global level can floated out 
+				if (depth == 0)
+					// store original state of varNames
+					var originalNames = varNames.toMap
+					
+					// lift the declaration to the global level
+					liftDecl(decl, varLevels, () =>
+						// lift the expression
+						liftExpr(expr, depth, varLevels, et =>
+							// restore varNames to original state and continue
+							varNames.clear()
+							varNames++=originalNames
+							
+							cont(et)))
 				
-				let ... in ....
-				
-				lift all bodies in decl
-				
-				
-				
-				*/
-				
-				
+				else
+					// lift local declaration to get tree and additional bindings 
+					liftLocalDecl(decl, depth, varLevels, (dt, vs) =>
+						// lift the expression in the context of these additional bindings
+						liftExpr(expr, depth, varLevels ++ vs, et =>
+							// generate a LetTree with this information
+							cont(LetTree(dt, et, depth))))
+					
 			
 }
 
+/* ============================================================ */
+
+// lift a global definition
 def liftDecl[A](decl: Decl, varLevels: VarLevels, cont: () => A) : A = {
 
 	decl match
@@ -191,6 +237,32 @@ def liftDecl[A](decl: Decl, varLevels: VarLevels, cont: () => A) : A = {
 	
 }
 
+// lift a local declaration, returning the declaration tree and a map of the new bindings introduced by the declaration
+def liftLocalDecl[A](decl: Decl, depth: Int, varLevels: VarLevels, cont: (DeclTree, VarLevels) => A) : A = {
+	decl match
+		case ValDec(id, expr)            => liftExpr(expr, depth, varLevels, et => cont(ValDecTree(id, et), Map(id -> depth)))
+			
+		case AndDec(d1, d2)              => 
+			liftLocalDecl(d1, depth, varLevels, case (dt1, vs1) =>
+				liftLocalDecl(d2, depth, varLevels, case (dt2, vs2) =>
+					cont(AndDecTree(dt1, dt2), vs1++vs2)))
+					
+		case SeqDec(d1, d2)              => 
+			liftLocalDecl(d1, depth, varLevels, case (dt1, vs1) => 
+				liftLocalDecl(d2, depth, varLevels ++ vs1, case (dt2, vs2) => 
+					cont(SeqDecTree(dt1, dt2), vs1++vs2))) 
+					
+		case RecDec(ValDec(id, expr))    => 
+			val varLevel = Map(id -> depth)
+			
+			liftExpr(expr, depth, varLevels++varLevel, et =>
+				cont(RecDecTree(ValDecTree(id, et)), bindings)
+				
+		case DataDec(_, _, _)            => cont(LeafDecl(decl), Map.empty)
+		case HasType(_, _)               => cont(LeafDecl(decl), Map.empty)
+		
+}
+
 /* ============================================================ */
 
 // given a function tree and an argument tree, create an application node 
@@ -213,9 +285,10 @@ def createConstructorTree[A](id: String, argts: List[ExprTree], cont: ExprTree =
 // convert an ExprTree to an Expr
 def treeToExpr[A](tree: ExprTree, cont: Expr => A) : A = {
     tree match 
-        case LeafExpr(e, _) => cont(e)
-        case ApplyTree(ft, xt, _) => treeToExpr(ft, f => treeToExpr(xt, x => cont(Apply(f, x))))
+        case LeafExpr(e, _)                => cont(e)
+        case ApplyTree(ft, xt, _)          => treeToExpr(ft, f => treeToExpr(xt, x => cont(Apply(f, x))))
         case ConstructorTree(id, argts, _) => treeListToExprs(argts, args => cont(Constructor(id, args)))
+        case LetTree(dect, exprt, _)       => declTreeToDecl
     
 }
 
@@ -224,6 +297,15 @@ def treeListToExprs[A](trees: List[ExprTree], cont: List[Expr] => A) : A = {
 	trees match
 		case t::ts => treeToExpr(t, e => treeListToExprs(ts, es => cont(e::es)))
 		case Nil   => cont(Nil)
+}
+
+// convert a DeclTree to a Decl
+def treeToDecl[A](tree: DeclTree, cont: Decl => A) : A = {
+	tree match
+		case ValDecTree(id, et, _)              => treeToExpr(et, e => cont(ValDec(id, e)))
+		case SeqDecTree(dt1, dt2, _)            => treeToDecl(dt1, d1 => treeToDecl(dt2, d2 => cont(SeqDec(d1, d2))))
+		case AndDecTree(dt1, dt2, _)            => treeToDecl(dt1, d1 => treeToDecl(dt2, d2 => cont(AndDec(d1, d2))))
+		case RecDecTree(dt)                     => treeToDecl(dt, d => cont(RecDec(d)))
 }
 
 /* ============================================================ */
@@ -238,6 +320,11 @@ def abstractMFEs[A](tree: ExprTree, depth: Int, cont: (Expr, List[MFE]) => A) : 
 		// leaf values and nullary constructors aren't MFEs
 		case LeafExpr(e, 0)                     => cont(e, Nil)
 		case ConstructorTree(id, Nil, _)        => cont(Constructor(id, Nil), Nil)
+		
+		case LetTree(dt, et, _) =>
+			abstractDeclMFEs(dt, depth, case (d, dMFEs) =>
+				abstractMFEs(et, depth, case (e, eMFEs) =>
+					cont(Let(d, e), dMFEs ++ eMFEs)))
 		
 		// as soon as we hit a node with level < depth, we've found an MFE
 		case t if t.level < depth               => 
@@ -271,6 +358,21 @@ def abstractMFEs[A](tree: ExprTree, depth: Int, cont: (Expr, List[MFE]) => A) : 
 			abstractMFEList(argts, depth, case (args, mfes) =>
 				cont(Constructor(id, args), mfes))
 								
+}
+
+// given a lifted declaration, search for all of its subexpressions and abstract away all MFEs from them
+def abstractDeclMFEs[A](tree: DeclTree, depth: Int, cont: (Decl, List[MFE]) => A) : A = {
+	tree match
+		case ValDecTree(id, et)       => abstractMFEs(et, depth, case (e, mfes) => cont(ValDec(id, e), mfes))
+		case SeqDecTree(dt1, dt2)     => abstractDeclMFEs(dt1, depth, case (d1, mfes1) =>
+											abstractDeclMFEs(dt2, depth, case (d2, mfes2) =>
+												cont(SeqDec(d1, d2), mfes1 ++ mfes2)))
+		case AndDecTree(dt1, dt2)     => abstractDeclMFEs(dt1, depth, case (d1, mfes1) =>
+											abstractDeclMFEs(dt2, depth, case (d2, mfes2) =>
+												cont(AndDec(d1, d2), mfes1 ++ mfes2)))
+		case RecDecTree(dt)           => abstractDeclMFEs(dt, depth, case (d, mfes) => cont(RecDec(d), mfes))
+		case LeafDecl(d)              => cont(d, Nil)
+		
 }
 
 // call abstractMFEs for each expression tree in a list and return the aggregated results
@@ -384,9 +486,6 @@ def freshName[A](prefix: String, cont: String => A) : A = {
 
 /* ============================================================ */
 
-def declToSC[A](id: String, expr: Expr, cont: SuperComb => A) : A = {
-	//TODO
-}
 
 
 

@@ -3,3 +3,13 @@ data List a = Cons a (List a) | Nil;;
 data Pair a b = Pair a b;;
 
 //TODO: include standard functions...
+
+head = \(
+	x::xs -> x
+);;
+
+tail = \(
+	x::xs -> xs
+);;
+
+

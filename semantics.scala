@@ -7,12 +7,7 @@ import scala.collection.mutable.Map
 
 
 object Semantics
-/*
 
-TODO: add type-checking
-tail recursion annotations?
-
-*/
 
 /* ============================================================ */
 

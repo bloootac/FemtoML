@@ -63,7 +63,7 @@ val combDefs = scala.collection.mutable.List[SuperComb]()
 /* transform a FemtoML AST into a list of supercombinator definitions along with a list of expressions to evaluate
 	this follows the fully-lazy lambda lifting algorithm as described in chapter 15 of "The Implememtation of Functional Programming Languages"
 	
-	pdf to book: https://simon.peytonjones.org/assets/pdfs/slpj-book-1987-searchable.pdf
+	pdf of book: https://simon.peytonjones.org/assets/pdfs/slpj-book-1987-searchable.pdf
 */
 def liftProgram[A](program: Program, varLevels: VarLevels, cont: LiftedProgram => A) : A = {
 
@@ -71,7 +71,7 @@ def liftProgram[A](program: Program, varLevels: VarLevels, cont: LiftedProgram =
 
 	program match
 		case EmptyStmt    => cont(LiftedProgram(combDefs, exprList))
-		case SeqStmt(h,t) => {
+		case SeqStmt(h,t) => 
 			h match
 				// lift expression and add to expr list 
 				case e : Expr => liftExpr(e, 0, varLevels, et => 
@@ -82,7 +82,7 @@ def liftProgram[A](program: Program, varLevels: VarLevels, cont: LiftedProgram =
 				// lift declaration
 				case d : Decl => liftDecl(d, varLevels, () => liftProgram(t))
 
-		}
+		
 }
 
 // lambda-lift an expression

@@ -33,6 +33,8 @@ case class Fun(arg: String, body: Expr) extends Expr
 case class CaseFun(cases: List[(Expr, Expr)]) extends Expr
 case class Let(decl: Decl, expr: Expr) extends Expr
 
+case class Match(arg: Expr, cases: List[(Expr, Expr)]) extends Expr
+
 
 sealed trait TypeExpr
 /*

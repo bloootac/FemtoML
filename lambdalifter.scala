@@ -1,6 +1,7 @@
 package femtoml
 
 import femtoml.AST
+import femtoml.SSA
 
 import scala.collection.mutable.Set
 
@@ -8,7 +9,7 @@ object LambdaLifter
 
 /*
 TODO:
-	- lazy lambda lifting 
+	- try to compile...
 	- floating out lets & letrecs
 	
 */
@@ -34,6 +35,7 @@ case class ValDecTree(id: String, value: ExprTree) extends DeclTree
 case class AndDecTree(dt1: DeclTree, dt2: DeclTree) extends DeclTree
 case class SeqDecTree(dt1: DeclTree, dt2: DeclTree) extends DeclTree
 case class RecDecTree(dtl: ValDecTree) extends DeclTree
+case class LeafDecl(d: Decl) extends DeclTree
 
 
 case class SuperComb(id: String, args: List[String], body: Expr)
@@ -43,7 +45,7 @@ case class LifterException(message: String) extends Exception(message)
 /* ============================================================ */
 
 // set of variable/SC names that have already been used
-val usedNames = Set[String]()
+val usedVarNames = Set[String]()
 
 /* map from global variable name in original program to its current name in the lifted program
   used to deal with "overwritten" variables, e.g.
@@ -54,10 +56,10 @@ val usedNames = Set[String]()
   z = x::[]
   
 */
-val varNames = Map[String, String]()
+val varNames = scala.collection.mutable.Map[String, String]()
 
 // list of combinator definitions
-val combDefs = scala.collection.mutable.List[SuperComb]()
+val combDefs = scala.collection.mutable.ListBuffer[SuperComb]()
 /* ============================================================ */
 
 /* transform a FemtoML AST into a list of supercombinator definitions along with a list of expressions to evaluate
@@ -67,20 +69,20 @@ val combDefs = scala.collection.mutable.List[SuperComb]()
 */
 def liftProgram[A](program: Program, varLevels: VarLevels, cont: LiftedProgram => A) : A = {
 
-	val exprList = scala.collection.mutable.List[Expr]()
+	val exprList = scala.collection.mutable.ListBuffer[Expr]()
 
 	program match
-		case EmptyStmt    => cont(LiftedProgram(combDefs, exprList))
+		case EmptyStmt    => cont(LiftedProgram(combDefs.toList, exprList.toList))
 		case SeqStmt(h,t) => 
 			h match
 				// lift expression and add to expr list 
 				case e : Expr => liftExpr(e, 0, varLevels, et => 
 									treeToExpr(et, e => 
 										exprList+=e
-										liftProgram(t)))
+										liftProgram(t, varLevels, cont)))
 					
 				// lift declaration
-				case d : Decl => liftDecl(d, varLevels, () => liftProgram(t))
+				case d : Decl => liftDecl(d, varLevels, () => liftProgram(t, varLevels, cont))
 
 		
 }
@@ -121,7 +123,7 @@ def liftExpr[A](expr: Expr, depth: Int, varLevels: VarLevels, cont: ExprTree => 
 			liftExpr(body, newDepth, varLevels + (arg -> newDepth), bt =>
 				// detect the MFEs in the lifted tree and replace their occurrences in the tree with unique identifiers
 				// from this, we get the new expression and the list of MFEs
-				abstractMFEs(bt, newDepth, case (e, mfes) =>
+				abstractMFEs(bt, newDepth, (e, mfes) =>
 					// construct a new supercombinator for each MFE with the appropriate list of arguments
 					finishAbstraction(arg, e, mfes, cont)))
 					
@@ -132,19 +134,19 @@ def liftExpr[A](expr: Expr, depth: Int, varLevels: VarLevels, cont: ExprTree => 
 				// lift all the cases, returning a list of (pattern, lifted expr) tuples
 				liftCases(cases, newDepth, varLevels, cts =>
 					// abstract away all the MFEs in every lifted case body, returning the new bodies and all the MFEs
-					abstractMFEList(cts.map(_._2), newDepth, case (bs, mfes) =>
+					abstractMFEList(cts.map(_._2), newDepth, (bs, mfes) =>
 						// create a list of (pattern, lifted + abstracted expr) tuples
 						val newCases = cts.map(_._1).zip(bs)
 						
 						// create a fresh name for the argument that the case function will take
-						freshName("CaseArg", arg =>
+						freshVarName("CaseArg", usedVarNames, arg =>
 							// create a Match instance that takes this argument and applies the case function to it
 							// we do this to remove the function abstraction from the CaseFun
 							val body = Match(Identifier(arg), newCases)
 							// create a supercombinator for all the MFEs of this Match instance
 							finishAbstraction(arg, body, mfes, cont))))
 					
-			case Let(decl, expr)     =>
+		case Let(decl, expr)     =>
 			
 				// let statements at the global level can floated out 
 				if (depth == 0)
@@ -180,17 +182,14 @@ def liftDecl[A](decl: Decl, varLevels: VarLevels, cont: () => A) : A = {
 	decl match
 	
 		// create a zero-argument SC from a declaration
-		ValDec(id, expr)                => 
+		case ValDec(id, expr)                => 
 			liftExpr(expr, 0, varLevels, et =>
 				treeToExpr(et, e =>
-					freshName(s"GLOB_$id", newId =>
-						varNames.update(id, newId)
-					
-						combDefs += SuperComb(newId, Nil, e)
+					combDefs += SuperComb(id, Nil, e)
 						cont()))
 					
 		
-		AndDec(d1, d2)                  => 
+		case AndDec(d1, d2)                  => 
 		
 			// store the current state of varNames before lifting the first declaration
 			val originalNames = varNames.toMap
@@ -217,22 +216,18 @@ def liftDecl[A](decl: Decl, varLevels: VarLevels, cont: () => A) : A = {
 					cont()))
 			
 		// lift d1, then lift d2
-		SeqDec(d1, d2)                  => liftDecl(d1, varLevels, () => liftDecl(d2, varLevels, cont))
-		RecDec(ValDec(id, expr))        => 
+		case SeqDec(d1, d2)                  => liftDecl(d1, varLevels, () => liftDecl(d2, varLevels, cont))
+		case RecDec(ValDec(id, expr))        => 
 		
-			// make a new identifier and add it to varNames, since the expr will reference it 
-			freshName(s"$GLOB_$id", newId => 
-				varNames.update(id, newId)
-				
-				// lift the expr and create a zero-argument SC 
-				liftExpr(expr, 0, varLevels, et =>
-					treeToExpr(et, e =>
-						combDefs += SuperComb(newId, Nil, e)
-						cont())))
+			// lift the expr and create a zero-argument SC 
+			liftExpr(expr, 0, varLevels, et =>
+				treeToExpr(et, e =>
+					combDefs += SuperComb(id, Nil, e)
+					cont()))
 				
 		// ignore data and type declarations
-		DataDec(_, _, _)                => cont()
-		HasType(_, _)                   => cont()
+		case DataDec(_, _, _)                => cont()
+		case HasType(_, _)                   => cont()
 		
 	
 }
@@ -243,20 +238,20 @@ def liftLocalDecl[A](decl: Decl, depth: Int, varLevels: VarLevels, cont: (DeclTr
 		case ValDec(id, expr)            => liftExpr(expr, depth, varLevels, et => cont(ValDecTree(id, et), Map(id -> depth)))
 			
 		case AndDec(d1, d2)              => 
-			liftLocalDecl(d1, depth, varLevels, case (dt1, vs1) =>
-				liftLocalDecl(d2, depth, varLevels, case (dt2, vs2) =>
+			liftLocalDecl(d1, depth, varLevels, (dt1, vs1) =>
+				liftLocalDecl(d2, depth, varLevels, (dt2, vs2) =>
 					cont(AndDecTree(dt1, dt2), vs1++vs2)))
 					
 		case SeqDec(d1, d2)              => 
-			liftLocalDecl(d1, depth, varLevels, case (dt1, vs1) => 
-				liftLocalDecl(d2, depth, varLevels ++ vs1, case (dt2, vs2) => 
+			liftLocalDecl(d1, depth, varLevels, (dt1, vs1) => 
+				liftLocalDecl(d2, depth, varLevels ++ vs1, (dt2, vs2) => 
 					cont(SeqDecTree(dt1, dt2), vs1++vs2))) 
 					
 		case RecDec(ValDec(id, expr))    => 
 			val varLevel = Map(id -> depth)
 			
 			liftExpr(expr, depth, varLevels++varLevel, et =>
-				cont(RecDecTree(ValDecTree(id, et)), bindings)
+				cont(RecDecTree(ValDecTree(id, et)), varLevels))
 				
 		case DataDec(_, _, _)            => cont(LeafDecl(decl), Map.empty)
 		case HasType(_, _)               => cont(LeafDecl(decl), Map.empty)
@@ -277,7 +272,7 @@ def createConstructorTree[A](id: String, argts: List[ExprTree], cont: ExprTree =
 	var maxArgDepth = 0
 	if (argts.length > 0) maxArgDepth = argts.map(_.level).max
 				
-	cont(ConstructorTree(id, argts, level))
+	cont(ConstructorTree(id, argts, maxArgDepth))
 }
 
 /* ============================================================ */
@@ -288,7 +283,7 @@ def treeToExpr[A](tree: ExprTree, cont: Expr => A) : A = {
         case LeafExpr(e, _)                => cont(e)
         case ApplyTree(ft, xt, _)          => treeToExpr(ft, f => treeToExpr(xt, x => cont(Apply(f, x))))
         case ConstructorTree(id, argts, _) => treeListToExprs(argts, args => cont(Constructor(id, args)))
-        case LetTree(dect, exprt, _)       => declTreeToDecl
+        case LetTree(dect, exprt, _)       => treeToDecl(dect, decl => treeToExpr(exprt, expr => cont(Let(decl, expr))))
     
 }
 
@@ -302,10 +297,10 @@ def treeListToExprs[A](trees: List[ExprTree], cont: List[Expr] => A) : A = {
 // convert a DeclTree to a Decl
 def treeToDecl[A](tree: DeclTree, cont: Decl => A) : A = {
 	tree match
-		case ValDecTree(id, et, _)              => treeToExpr(et, e => cont(ValDec(id, e)))
-		case SeqDecTree(dt1, dt2, _)            => treeToDecl(dt1, d1 => treeToDecl(dt2, d2 => cont(SeqDec(d1, d2))))
-		case AndDecTree(dt1, dt2, _)            => treeToDecl(dt1, d1 => treeToDecl(dt2, d2 => cont(AndDec(d1, d2))))
-		case RecDecTree(dt)                     => treeToDecl(dt, d => cont(RecDec(d)))
+		case ValDecTree(id, et)                => treeToExpr(et, e => cont(ValDec(id, e)))
+		case SeqDecTree(dt1, dt2)              => treeToDecl(dt1, d1 => treeToDecl(dt2, d2 => cont(SeqDec(d1, d2))))
+		case AndDecTree(dt1, dt2)              => treeToDecl(dt1, d1 => treeToDecl(dt2, d2 => cont(AndDec(d1, d2))))
+		case RecDecTree(ValDecTree(id, et))    => treeToExpr(et, e => cont(RecDec(ValDec(id, e))))
 }
 
 /* ============================================================ */
@@ -322,8 +317,8 @@ def abstractMFEs[A](tree: ExprTree, depth: Int, cont: (Expr, List[MFE]) => A) : 
 		case ConstructorTree(id, Nil, _)        => cont(Constructor(id, Nil), Nil)
 		
 		case LetTree(dt, et, _) =>
-			abstractDeclMFEs(dt, depth, case (d, dMFEs) =>
-				abstractMFEs(et, depth, case (e, eMFEs) =>
+			abstractDeclMFEs(dt, depth, (d, dMFEs) =>
+				abstractMFEs(et, depth, (e, eMFEs) =>
 					cont(Let(d, e), dMFEs ++ eMFEs)))
 		
 		// as soon as we hit a node with level < depth, we've found an MFE
@@ -340,22 +335,22 @@ def abstractMFEs[A](tree: ExprTree, depth: Int, cont: (Expr, List[MFE]) => A) : 
 				
 			// otherwise, this is a normal MFE - give it a fresh identifier, replace the expression tree with that identifier, and return the MFE in the list 		
 			else 
-				freshName("MFE", name =>
-					cont(Identifier(name), List(MFE(name, t)))
+				freshVarName("MFE", usedVarNames, name =>
+					cont(Identifier(name), List(MFE(name, t))))
 		
 		/* leaf value with level >= depth
 			nothing more to explore from here, and no MFEs
-		*/		
-        case LeafExpr(e, _) => cont(e, Nil)
+	    */		
+		case LeafExpr(e, _) => cont(e, Nil)
         
         // application node with level >= depth: explore both child nodes for MFEs
 		case ApplyTree(ft, xt, _)               =>
-			abstractMFEs(ft, depth, case (f, fMFEs) =>
-				abstractMFEs(xt, depth, case (x, xMFEs) =>
-					cont(Apply(f, x), fMFEs ++ xMFEs)
-		// constructor node with level >= depth: explore all argument nodes for MFEs 
+			abstractMFEs(ft, depth, (f, fMFEs) =>
+				abstractMFEs(xt, depth, (x, xMFEs) =>
+					cont(Apply(f, x), fMFEs ++ xMFEs)))
+	    // constructor node with level >= depth: explore all argument nodes for MFEs 
 		case ConstructorTree(id, argts, _)       => 
-			abstractMFEList(argts, depth, case (args, mfes) =>
+			abstractMFEList(argts, depth, (args, mfes) =>
 				cont(Constructor(id, args), mfes))
 								
 }
@@ -363,23 +358,28 @@ def abstractMFEs[A](tree: ExprTree, depth: Int, cont: (Expr, List[MFE]) => A) : 
 // given a lifted declaration, search for all of its subexpressions and abstract away all MFEs from them
 def abstractDeclMFEs[A](tree: DeclTree, depth: Int, cont: (Decl, List[MFE]) => A) : A = {
 	tree match
-		case ValDecTree(id, et)       => abstractMFEs(et, depth, case (e, mfes) => cont(ValDec(id, e), mfes))
-		case SeqDecTree(dt1, dt2)     => abstractDeclMFEs(dt1, depth, case (d1, mfes1) =>
-											abstractDeclMFEs(dt2, depth, case (d2, mfes2) =>
-												cont(SeqDec(d1, d2), mfes1 ++ mfes2)))
-		case AndDecTree(dt1, dt2)     => abstractDeclMFEs(dt1, depth, case (d1, mfes1) =>
-											abstractDeclMFEs(dt2, depth, case (d2, mfes2) =>
-												cont(AndDec(d1, d2), mfes1 ++ mfes2)))
-		case RecDecTree(dt)           => abstractDeclMFEs(dt, depth, case (d, mfes) => cont(RecDec(d), mfes))
-		case LeafDecl(d)              => cont(d, Nil)
+		case ValDecTree(id, et)       => abstractMFEs(et, depth, (e, mfes) => cont(ValDec(id, e), mfes))
+		
+		case SeqDecTree(dt1, dt2)     => 
+			abstractDeclMFEs(dt1, depth, (d1, mfes1) =>
+				abstractDeclMFEs(dt2, depth, (d2, mfes2) =>
+					cont(SeqDec(d1, d2), mfes1 ++ mfes2)))
+					
+		case AndDecTree(dt1, dt2)                => 
+			abstractDeclMFEs(dt1, depth, (d1, mfes1) =>		
+				abstractDeclMFEs(dt2, depth, (d2, mfes2) =>
+					cont(AndDec(d1, d2), mfes1 ++ mfes2)))
+					
+		case RecDecTree(ValDecTree(id, et))      => abstractMFEs(et, depth, (e, mfes) => cont(RecDec(ValDec(id, e)), mfes))
+		case LeafDecl(d)                         => cont(d, Nil)
 		
 }
 
 // call abstractMFEs for each expression tree in a list and return the aggregated results
 def abstractMFEList[A](trees: List[ExprTree], depth: Int, cont: (List[Expr], List[MFE]) => A) : A = {
 	trees match
-		case t::ts => abstractMFEs(t, depth, case (e, m) =>
-						abstractMFEList(ts, depth, case (es, ms) =>
+		case t::ts => abstractMFEs(t, depth, (e, m) =>
+						abstractMFEList(ts, depth, (es, ms) =>
 							cont(e::es, m++ms)))
 		case Nil   => cont(Nil, Nil)
 }
@@ -415,19 +415,19 @@ def finishAbstraction[A](arg: String, body: Expr, mfes: List[MFE], cont: ExprTre
 // construct a supercombinator definition 
 def constructSC[A](args: List[String], expr: Expr, cont: String => A) : A = {
 	// create a unique id for the supercombinator
-	freshName("SC", id =>
+	freshVarName("SC", usedVarNames, id =>
 		// add it to combDefs and continue with the new id
 		combDefs += SuperComb(id, args, expr)
 		cont(id))
 } 
 
 // given a SC's id and list of expressions to pass as arguments, construct the expression tree of the SC applied to each argument in order
-def constructSCApplication[A](scId: string, args: List[ExprTree], cont: ExprTree => A) : A = {
+def constructSCApplication[A](scId: String, args: List[ExprTree], cont: ExprTree => A) : A = {
 	applyArgsToTree(LeafExpr(Identifier(scId), 0), args, cont)
 }
 
 // helper function to create SC application tree 
-def applyArgsToTree[A](currentTree: TreeExpr, args: List[ExprTree], cont: ExprTree => A = {
+def applyArgsToTree[A](currentTree: ExprTree, args: List[ExprTree], cont: ExprTree => A) : A = {
 	args match
 		case a::as => 
 			createApplyTree(currentTree, a, t =>
@@ -470,21 +470,6 @@ def liftCases[A](cases: List[(Expr, Expr)], depth: Int, varLevels: VarLevels, co
 
 /* ============================================================ */
 
-// given a prefix, generate a unique identifier string
-def freshName[A](prefix: String, cont: String => A) : A = {
-	var nextId = 0
-	var newName = s"${prefix}_${nextId}"
-	
-	while (usedNames.contains(newName)) 
-		nextId+=1
-		newName = s"${prefix}_${nextId}"
-		
-	usedNames+=newName
-	cont(newName)
-	
-} 
-
-/* ============================================================ */
 
 
 

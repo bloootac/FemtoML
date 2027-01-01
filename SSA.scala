@@ -38,7 +38,7 @@ def declToSSA[A](decl: Decl, varNames: VarNames, cont: (Decl, VarNames) => A) : 
 	decl match
 		case ValDec(id, expr)          => 
 			// create a new unique identifier
-			freshVarName(id, newId =>
+			freshVarName(id, usedNames, newId =>
 				// convert the expression to SSA-form
 				exprToSSA(expr, varNames, newExpr =>
 					// construct the new declaration and the new variable mapping
@@ -67,7 +67,7 @@ def declToSSA[A](decl: Decl, varNames: VarNames, cont: (Decl, VarNames) => A) : 
 		
 		case RecDec(ValDec(id, expr))  => 
 			// create a fresh identifier and add it to the environment before converting the expression to SSA-form
-			freshVarName(id, newId =>
+			freshVarName(id, usedNames, newId =>
 				val newVarNames = varNames + (id -> newId)
 				exprToSSA(expr, newVarNames, newExpr =>
 					cont(RecDec(ValDec(newId, newExpr)), newVarNames)))
@@ -89,7 +89,7 @@ def exprToSSA[A](expr: Expr, varNames: VarNames, cont: Expr => A) : A = {
 			
 		// create a unique identifier for the argument, then convert the function body into SSA-form with the augmented context
 		case Fun(arg, body)            => 
-			freshVarName(arg, newArg => 
+			freshVarName(arg, usedNames, newArg => 
 				exprToSSA(body, varNames + (arg -> newArg), newBody => 
 					cont(Fun(newArg, newBody))))
 		
@@ -122,7 +122,7 @@ def exprListToSSA[A](exprs: List[Expr], varNames: VarNames, cont: List[Expr] => 
 def patternToSSA[A](pattern: Expr, varNames: VarNames, cont: (Expr, VarNames) => A) : A = {
 	pattern match
 		// replace any identifiers in the original pattern with a unique identifier 
-		case Identifier(id)             => freshVarName(id, newId => cont(Identifier(newId), varNames + (id -> newId)))
+		case Identifier(id)             => freshVarName(id, usedNames, newId => cont(Identifier(newId), varNames + (id -> newId)))
 		// convert each argument in a constructor pattern to SSA
 		case Constructor(id, args)      => patternListToSSA(args, varNames, (newArgs, newVarNames) => cont(Constructor(id, newArgs), newVarNames))
 		// numbers and characters do not need to change
@@ -155,7 +155,7 @@ def casesToSSA[A](cases: List[(Expr, Expr)], varNames: VarNames, cont: List[(Exp
 /* ============================================================ */
 
 // generate a unique identifier with a given prefix
-def freshVarName[A](prefix: String, cont: String => A) : A = {
+def freshVarName[A](prefix: String, usedNames: scala.collection.mutable.Set[String], cont: String => A) : A = {
 	var idNum = 0
 	var newName = s"${prefix}_${idNum}"
 	
@@ -168,9 +168,9 @@ def freshVarName[A](prefix: String, cont: String => A) : A = {
 }
 
 // given a list of prefixes, generate a list of unique identifiers with the corresponding prefixes
-def freshVarNameList[A](prefixes: List[String], cont: List[String] => A) : A = {
+def freshVarNameList[A](prefixes: List[String], usedNames: scala.collection.mutable.Set[String], cont: List[String] => A) : A = {
 	prefixes match
-		case p::ps => freshVarName(p, newP => freshVarNameList(ps, newPs => cont(newP::newPs)))
+		case p::ps => freshVarName(p, usedNames, newP => freshVarNameList(ps, usedNames, newPs => cont(newP::newPs)))
 		case Nil   => cont(Nil)
 }
 
